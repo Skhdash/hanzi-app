@@ -597,6 +597,32 @@ if (document.getElementById('import-json-input')) {
   });
 }
 
+if (document.getElementById('btn-import-paste')) {
+  document.getElementById('btn-import-paste').addEventListener('click', () => {
+    const area = document.getElementById('json-paste-area');
+    const raw = area ? area.value.trim() : '';
+    if (!raw) {
+      setSyncStatus('Вставь JSON-текст в поле выше', 'err');
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      const imported = Array.isArray(parsed) ? parsed : (parsed.words || []);
+      if (!Array.isArray(imported) || imported.length === 0) throw new Error();
+      words = mergeWordLists(words, imported);
+      saveWords();
+      try { renderWordsList(); } catch (e) {}
+      try { renderProgressList(); } catch (e) {}
+      try { loadWritingWord(); } catch (e) {}
+      try { showFlashcard(); } catch (e) {}
+      if (area) area.value = '';
+      setSyncStatus(`Импортировано ✓ (всего ${words.length} слов)`, 'ok');
+    } catch (err) {
+      setSyncStatus('Ошибка: некорректный JSON', 'err');
+    }
+  });
+}
+
 loadSyncConfig();
 
 // ================== SRS ==================

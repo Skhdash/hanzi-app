@@ -7,18 +7,41 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>汉字 — Тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=7">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ede4d3">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="icon.svg">
-  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script src="hanzi-writer.min.js"></script>
+  <script>
+    if (typeof HanziWriter === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"><\/script>');
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
 </head>
-<body>
+<body data-theme="beige" data-font="md">
   <div class="app">
     <header class="header">
-      <h1>汉字</h1>
-      <p class="subtitle">Тренажёр иероглифов</p>
+      <div class="header-top">
+        <div>
+          <h1>汉字</h1>
+          <p class="subtitle">Тренажёр иероглифов</p>
+        </div>
+        <div class="header-settings">
+          <select id="theme-select" class="mini-select" title="Тема">
+            <option value="beige">Бежевая</option>
+            <option value="dark">Тёмная</option>
+            <option value="pink">Розовая</option>
+            <option value="blue">Голубая</option>
+          </select>
+          <select id="font-size-select" class="mini-select" title="Размер шрифта">
+            <option value="sm">Шрифт 90%</option>
+            <option value="md" selected>Шрифт 100%</option>
+            <option value="lg">Шрифт 115%</option>
+          </select>
+        </div>
+      </div>
     </header>
 
     <nav class="menu">
@@ -32,12 +55,51 @@
     <main class="content">
       <!-- ЭКРАН 1: ПИСЬМО -->
       <section id="screen-writing" class="screen active">
+        <div class="filter-panel">
+          <div class="filter-row">
+            <select id="write-topic-filter" class="filter-select"></select>
+            <button type="button" id="btn-write-prev-topic" class="icon-nav-btn" title="Предыдущий урок">◀</button>
+            <button type="button" id="btn-write-next-topic" class="icon-nav-btn" title="Следующий урок">▶</button>
+          </div>
+          <div class="filter-row">
+            <select id="write-hsk-filter" class="filter-select">
+              <option value="">Все HSK</option>
+              <option value="HSK1">HSK1</option>
+              <option value="HSK2">HSK2</option>
+              <option value="HSK3">HSK3</option>
+              <option value="HSK4">HSK4</option>
+              <option value="HSK5">HSK5</option>
+              <option value="HSK6">HSK6</option>
+              <option value="none">Без HSK</option>
+            </select>
+            <select id="write-extra-filter" class="filter-select">
+              <option value="all">Все слова</option>
+              <option value="starred">★ Избранные</option>
+              <option value="hard">Трудные (&lt;50%)</option>
+            </select>
+          </div>
+          <div class="filter-row options-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="write-outline-toggle">
+              Прописи (контур)
+            </label>
+            <select id="writing-size-select" class="mini-select">
+              <option value="180">Поле 180</option>
+              <option value="220">Поле 220</option>
+              <option value="240" selected>Поле 240</option>
+              <option value="280">Поле 280</option>
+              <option value="310">Поле 310</option>
+            </select>
+          </div>
+          <div class="daily-status" id="write-daily-status"></div>
+        </div>
+
         <div class="word-prompt-wrap">
           <div class="word-prompt" id="word-prompt">…</div>
         </div>
         <div class="pinyin-reveal" id="pinyin-reveal"></div>
         <div class="writing-area" id="writing-area">
-          <div class="writing-box">
+          <div class="writing-box" id="writing-box">
             <svg class="writing-grid" viewBox="0 0 240 240" preserveAspectRatio="none">
               <line x1="120" y1="0" x2="120" y2="240"></line>
               <line x1="0" y1="120" x2="240" y2="120"></line>
@@ -57,15 +119,45 @@
 
       <!-- ЭКРАН 2: КАРТОЧКИ -->
       <section id="screen-flashcards" class="screen">
+        <div class="filter-panel">
+          <div class="filter-row">
+            <select id="fc-topic-filter" class="filter-select"></select>
+            <button type="button" id="btn-fc-prev-topic" class="icon-nav-btn" title="Предыдущий урок">◀</button>
+            <button type="button" id="btn-fc-next-topic" class="icon-nav-btn" title="Следующий урок">▶</button>
+          </div>
+          <div class="filter-row">
+            <select id="fc-hsk-filter" class="filter-select">
+              <option value="">Все HSK</option>
+              <option value="HSK1">HSK1</option>
+              <option value="HSK2">HSK2</option>
+              <option value="HSK3">HSK3</option>
+              <option value="HSK4">HSK4</option>
+              <option value="HSK5">HSK5</option>
+              <option value="HSK6">HSK6</option>
+              <option value="none">Без HSK</option>
+            </select>
+            <select id="fc-extra-filter" class="filter-select">
+              <option value="all">Все слова</option>
+              <option value="starred">★ Избранные</option>
+              <option value="hard">Трудные (&lt;50%)</option>
+            </select>
+          </div>
+          <div class="daily-status" id="fc-daily-status"></div>
+        </div>
+
         <div class="mode-switch">
           <button class="mode-btn active" data-mode="1">汉字 → Пиньинь → RU</button>
           <button class="mode-btn" data-mode="2">RU → 汉字 → Пиньинь</button>
+          <button class="mode-btn" data-mode="3"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg> Слух → Написать</button>
         </div>
 
         <div class="flashcard" id="flashcard">
           <div class="fc-top" id="fc-top"></div>
           <div class="fc-main" id="fc-main">Нажми, чтобы начать</div>
           <div class="fc-sub" id="fc-sub"></div>
+          <div id="fc-writing-wrap" class="fc-writing-wrap hidden">
+            <div id="fc-character-target"></div>
+          </div>
         </div>
 
         <div class="flashcard-details hidden" id="fc-details">
@@ -111,10 +203,18 @@
               <input type="file" id="import-json-input" accept=".json,application/json" hidden>
             </label>
           </div>
+
           <div class="paste-import">
             <textarea id="json-paste-area" rows="2" placeholder='Вставь сюда JSON: {"words": [...]} или [...]'></textarea>
-            <button id="btn-import-paste" class="btn-primary small" type="button">Импортировать текст</button>
+            <button id="btn-import-paste" class="btn-primary small" type="button">Импортировать JSON-текст</button>
           </div>
+
+          <div class="paste-import">
+            <input type="text" id="simple-import-topic" placeholder="Тема для импорта строк (например, Импорт)" list="topics-list">
+            <textarea id="simple-import-area" rows="3" placeholder="По одной строке: 现在 xiànzài сейчас&#10;Или через разделитель: 现在 | xiànzài | сейчас&#10;Или: 现在 - xiànzài - сейчас"></textarea>
+            <button id="btn-import-simple" class="btn-primary small" type="button">Импортировать строки</button>
+          </div>
+
           <div class="sync-status" id="sync-status"></div>
         </div>
 
@@ -190,7 +290,10 @@
           </div>
         </div>
 
-        <h2 class="section-title">Рейтинг изученности</h2>
+        <h2 class="section-title">Прогресс по темам</h2>
+        <div id="topic-progress-list" class="topic-progress-list"></div>
+
+        <h2 class="section-title" style="margin-top: 18px;">Рейтинг изученности</h2>
         <p class="hint" style="text-align:left; margin-top:0;">
           Сверху — слова, которые требуют больше внимания. Уровень растёт от ответов «Знаю»/правильного письма, а ошибки и «Не знаю» снижают его.
         </p>
@@ -199,23 +302,82 @@
 
       <!-- ЭКРАН 5: ЗАМЕТКИ -->
       <section id="screen-notes" class="screen">
+        <div class="notes-top-row">
+          <input type="text" id="note-folder-input" list="notes-folders-list" placeholder="Папка / урок заметки (например, L1-7)">
+          <datalist id="notes-folders-list"></datalist>
+          <select id="notes-folder-filter" class="filter-select"></select>
+        </div>
+
         <div class="notes-toolbar">
           <button id="tool-pen" class="tool-btn active">Ручка</button>
           <button id="tool-eraser" class="tool-btn">Ластик</button>
+          <button id="tool-undo" class="tool-btn" title="Отменить">↶</button>
+          <button id="tool-redo" class="tool-btn" title="Повторить">↷</button>
           <button id="tool-clear" class="tool-btn">Очистить</button>
           <button id="tool-save" class="btn-primary small">Сохранить</button>
+          <button id="tool-cancel" class="tool-btn hidden">Отмена</button>
+        </div>
+
+        <div class="notes-style-row">
+          <div class="color-palette" id="note-color-bar">
+            <button type="button" class="color-dot active" data-color="#4a3f33" style="background:#4a3f33" title="Тёмный"></button>
+            <button type="button" class="color-dot" data-color="#d9534f" style="background:#d9534f" title="Красный"></button>
+            <button type="button" class="color-dot" data-color="#2e6da4" style="background:#2e6da4" title="Синий"></button>
+          </div>
+          <select id="note-size-select" class="mini-select" title="Толщина">
+            <option value="3">Тонко</option>
+            <option value="5" selected>Средне</option>
+            <option value="8">Толсто</option>
+          </select>
         </div>
 
         <div class="canvas-wrap">
           <canvas id="notes-canvas"></canvas>
         </div>
 
-        <p class="hint">Рисуй стилусом или пальцем. Заметки сохраняются в памяти устройства.</p>
+        <p class="hint">Рисуй стилусом или пальцем. Два пальца на холсте — прокрутка страницы.</p>
 
         <div id="saved-notes" class="saved-notes"></div>
       </section>
     </main>
   </div>
-  <script src="script.js?v=5"></script>
+
+  <!-- МОДАЛЬНАЯ КАРТОЧКА СЛОВА -->
+  <div id="word-card-modal" class="modal-overlay hidden">
+    <div class="word-card">
+      <button type="button" id="wc-close" class="modal-close" title="Закрыть">×</button>
+      <div class="wc-top-line">
+        <div class="wc-topic" id="wc-topic"></div>
+        <button type="button" id="wc-star" class="star-btn" title="В избранное">☆</button>
+      </div>
+      <div class="wc-header">
+        <div class="wc-main-info">
+          <div class="wc-hanzi" id="wc-hanzi"></div>
+          <div class="wc-pinyin" id="wc-pinyin"></div>
+        </div>
+                <button type="button" id="wc-audio" class="audio-btn" title="Прослушать"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
+      </div>
+      <div class="wc-ru" id="wc-ru"></div>
+
+      <div class="wc-writing-section hidden" id="wc-writing-section">
+        <div class="wc-writing-head">
+          <span class="detail-label" style="margin-bottom:0;">Порядок черт</span>
+          <button type="button" id="wc-replay-writing" class="wc-replay-btn">Повторить</button>
+        </div>
+        <div id="wc-writing-preview" class="wc-writing-preview"></div>
+      </div>
+
+      <div class="detail-block">
+        <div class="detail-label">Значение и употребление</div>
+        <div class="detail-text" id="wc-usage"></div>
+      </div>
+      <div class="detail-block">
+        <div class="detail-label">Примеры</div>
+        <div class="detail-text examples" id="wc-examples"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=7"></script>
 </body>
 </html>

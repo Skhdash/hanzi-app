@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hanzi-app-v5';
+const CACHE_NAME = 'hanzi-app-v6';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

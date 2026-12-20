@@ -45,294 +45,6 @@ const defaultWords = [
     ru: "частица принадлежности / определения",
     usage: "Ставится после определения перед существительным: чей-то, какой-то.",
     examples: "我的书 (wǒ de shū) — моя книга\n红色的苹果 (hóngsè de píngguǒ) — красное яблоко."
-  },
-  {
-    topic: "L1-5",
-    hanzi: "会",
-    pinyin: "huì",
-    ru: "уметь; мочь; владеть",
-    usage: "Модальный глагол (HSK1). “会 (huì)” означает умение, приобретенное в процессе обучения. Структура: 会 + глагол. Выражает возможность, вероятность или будущее действие в определенном контексте.",
-    examples: "我会说汉语。(Wǒ huì shuō Hànyǔ.) — Я умею говорить по-китайски.\n她弟弟会说汉语。(Tā dìdi huì shuō Hànyǔ.) — Её брат умеет говорить по-китайски."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "今天",
-    pinyin: "jīntiān",
-    ru: "сегодня",
-    usage: "Имя существительное (HSK1). Текущий день.",
-    examples: "今天几月几号？(Jīntiān jǐ yuè jǐ hào?) — Какое сегодня число?\n今天星期一。(Jīntiān xīngqīyī.) — Сегодня понедельник."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "昨天",
-    pinyin: "zuótiān",
-    ru: "вчера",
-    usage: "Имя существительное (HSK1). Предшествующий день.",
-    examples: "昨天我去学校了。(Zuótiān wǒ qù xuéxiào le.) — Вчера я ходил в школу.\n昨天是星期天。(Zuótiān shì xīngqītiān.) — Вчера было воскресенье."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "一",
-    pinyin: "yī",
-    ru: "один",
-    usage: "Цифра (HSK1). Перед счётным словом тон может меняться на yí/yì.",
-    examples: "一个朋友 (yí ge péngyou) — один друг\n今天是五月一号。(Jīntiān shì wǔ yuè yī hào.) — Сегодня первое мая."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "号",
-    pinyin: "hào",
-    ru: "номер; размер; дата, число",
-    usage: "Квантификатор (HSK1). Обозначает число месяца (дату) и размер.",
-    examples: "今天几号？(Jīntiān jǐ hào?) — Какое сегодня число?\n六月九号 (liù yuè jiǔ hào) — девятое июня."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "二",
-    pinyin: "èr",
-    ru: "два",
-    usage: "Цифра (HSK1). В датах и номерах (二月, 二号).",
-    examples: "二月 (èr yuè) — февраль\n二号 (èr hào) — второе число."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "三",
-    pinyin: "sān",
-    ru: "три",
-    usage: "Цифра (HSK1).",
-    examples: "三月 (sān yuè) — март\n三个人 (sān ge rén) — три человека."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "四",
-    pinyin: "sì",
-    ru: "четыре",
-    usage: "Цифра (HSK1).",
-    examples: "四月 (sì yuè) — апрель\n星期四 (xīngqīsì) — четверг."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "五",
-    pinyin: "wǔ",
-    ru: "пять",
-    usage: "Цифра (HSK1).",
-    examples: "五月 (wǔ yuè) — май\n五号 (wǔ hào) — пятое число."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "去",
-    pinyin: "qù",
-    ru: "идти, уходить, отправляться",
-    usage: "Глагол (HSK1). Движение от говорящего к месту назначения.",
-    examples: "我去学校。(Wǒ qù xuéxiào.) — Я иду в школу.\n我想去运动。(Wǒ xiǎng qù yùndòng.) — Я хочу пойти позаниматься спортом."
-  },
-  {
-    topic: "L1-6 Сегодня первое число",
-    hanzi: "回",
-    pinyin: "huí",
-    ru: "возвращаться",
-    usage: "Глагол (HSK1). Возвращение домой или обратно.",
-    examples: "回家 (huí jiā) — возвращаться домой\n我下午回学校。(Wǒ xiàwǔ huí xuéxiào.) — Я вернусь в школу после полудня."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "明天",
-    pinyin: "míngtiān",
-    ru: "завтра",
-    usage: "Имя существительное (HSK1).",
-    examples: "明天是我的生日。(Míngtiān shì wǒ de shēngrì.) — Завтра мой день рождения.\n明天见！(Míngtiān jiàn!) — До завтра!"
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "生日",
-    pinyin: "shēngrì",
-    ru: "день рождения",
-    usage: "Имя существительное (HSK2).",
-    examples: "生日快乐！(Shēngrì kuàilè!) — С днём рождения!\n今天是我的生日。(Jīntiān shì wǒ de shēngrì.) — Сегодня мой день рождения."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "月",
-    pinyin: "yuè",
-    ru: "месяц",
-    usage: "Имя существительное (HSK1). Месяц (календарный); также луна.",
-    examples: "几月？(Jǐ yuè?) — Какой месяц?\n六月九号 (liù yuè jiǔ hào) — девятое июня."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "六",
-    pinyin: "liù",
-    ru: "шесть",
-    usage: "Цифра (HSK1).",
-    examples: "六月 (liù yuè) — июнь\n今天六月九号。(Jīntiān liù yuè jiǔ hào.) — Сегодня девятое июня."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "七",
-    pinyin: "qī",
-    ru: "семь",
-    usage: "Цифра (HSK1).",
-    examples: "他七岁。(Tā qī suì.) — Ему семь лет.\n七月 (qī yuè) — июль."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "八",
-    pinyin: "bā",
-    ru: "восемь",
-    usage: "Цифра (HSK1).",
-    examples: "我弟弟八岁。(Wǒ dìdi bā suì.) — Моему младшему брату 8 лет.\n八月 (bā yuè) — август."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "九",
-    pinyin: "jiǔ",
-    ru: "девять",
-    usage: "Цифра (HSK1).",
-    examples: "今天六月九号。(Jīntiān liù yuè jiǔ hào.) — Сегодня девятое июня.\n九月 (jiǔ yuè) — сентябрь."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "十",
-    pinyin: "shí",
-    ru: "десять",
-    usage: "Цифра (HSK1).",
-    examples: "小明十岁。(Xiǎomíng shí suì.) — Сяо Мину 10 лет.\n十月 (shí yuè) — октябрь."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "几",
-    pinyin: "jǐ",
-    ru: "сколько?",
-    usage: "Вопросительное местоимение. “几 (jǐ)” используется для вопросов о количестве (обычно меньше 10 или небольшом). 1. “几岁 (jǐsuì)” — вопрос о возрасте ребенка. 2. “几月几号 (jǐyuè jǐhào)” — вопрос о дате.",
-    examples: "A: 他几岁？(Tā jǐ suì?) — Сколько ему лет?\nB: 他七岁。(Tā qī suì.) — Ему семь лет.\nA: 今天几月几号？(Jīntiān jǐ yuè jǐ hào?) — Какое сегодня число?\nB: 今天六月九号。(Jīntiān liù yuè jiǔ hào.) — Сегодня девятое июня."
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "呢",
-    pinyin: "ne",
-    ru: "а ...?",
-    usage: "Модальная частица. “呢 (ne)” часто используется в сокращенной форме вопроса. Если не хочется повторять вопрос, можно употребить “呢”. Структура: Предложение, существительное/местоимение + 呢 + ?",
-    examples: "我是中国人，你（是哪国人）呢？(Wǒ shì Zhōngguó rén, nǐ (shì nǎ guó rén) ne?) — Я китаец, а ты (из какой страны)?\n我是中国人，你呢？(Wǒ shì Zhōngguó rén, nǐ ne?) — Я китаец, а ты?"
-  },
-  {
-    topic: "L1-7 День рождения",
-    hanzi: "名词谓语句",
-    pinyin: "míngcí wèiyǔ jù",
-    ru: "предложения с именным сказуемым",
-    usage: "Существительное в роли сказуемого. Когда в предложении существительное выступает в роли сказуемого, оно обычно означает возраст, время, дату. Структура: Подлежащее + существительное.",
-    examples: "小明十岁。(Xiǎomíng shí suì.) — Сяо Мину 10 лет.\n我弟弟八岁。(Wǒ dìdi bā suì.) — Моему младшему брату 8 лет."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "想",
-    pinyin: "xiǎng",
-    ru: "хотеть; желать",
-    usage: "Модальный глагол. Структура: 想 + глагол. Отрицание: 不想 + глагол.",
-    examples: "我想看书。(Wǒ xiǎng kàn shū.) — Я хочу почитать книгу.\n我想去运动。(Wǒ xiǎng qù yùndòng.) — Я хочу заняться спортом."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "做",
-    pinyin: "zuò",
-    ru: "делать, заниматься (делами); изготовлять, производить",
-    usage: "Глагол (HSK1). Широко употребляется со значением «делать, заниматься чем-либо».",
-    examples: "你星期天做什么？(Nǐ xīngqītiān zuò shénme?) — Что ты делаешь в воскресенье?\n我在家做饭。(Wǒ zài jiā zuò fàn.) — Я готовлю дома."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "运动",
-    pinyin: "yùndòng",
-    ru: "спорт; заниматься спортом",
-    usage: "Имя существительное | глагол (HSK2). Может выступать и как существительное, и как глагол.",
-    examples: "我喜欢运动。(Wǒ xǐhuan yùndòng.) — Я люблю спорт.\n我想去运动。(Wǒ xiǎng qù yùndòng.) — Я хочу пойти позаниматься спортом."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "星期",
-    pinyin: "xīngqī",
-    ru: "неделя",
-    usage: "Имя существительное (HSK1). Основа дней недели: 星期一 ... 星期六, 星期天/星期日.",
-    examples: "一个星期 (yí ge xīngqī) — одна неделя\n星期六我看电影。(Xīngqīliù wǒ kàn diànyǐng.) — В субботу я смотрю фильм."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "看",
-    pinyin: "kàn",
-    ru: "смотреть, читать",
-    usage: "Глагол (HSK1). С фильмами — смотреть, с книгами — читать.",
-    examples: "我想看书。(Wǒ xiǎng kàn shū.) — Я хочу почитать книгу.\n我看电影。(Wǒ kàn diànyǐng.) — Я смотрю фильм."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "电影",
-    pinyin: "diànyǐng",
-    ru: "фильм, кино",
-    usage: "Имя существительное (HSK1).",
-    examples: "看电影 (kàn diànyǐng) — смотреть фильм / ходить в кино\n这个电影很好看。(Zhège diànyǐng hěn hǎokàn.) — Этот фильм очень хороший."
-  },
-  {
-    topic: "L1-8 Планы на выходные",
-    hanzi: "书",
-    pinyin: "shū",
-    ru: "книга",
-    usage: "Имя существительное (HSK1).",
-    examples: "看书 (kàn shū) — читать книгу\n我想看书。(Wǒ xiǎng kàn shū.) — Я хочу почитать книгу."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "现在",
-    pinyin: "xiànzài",
-    ru: "сейчас",
-    usage: "Имя существительное (HSK1). Текущий момент времени.",
-    examples: "现在几点了？(Xiànzài jǐ diǎn le?) — Который сейчас час?\n现在下午三点。(Xiànzài xiàwǔ sān diǎn.) — Сейчас три часа дня."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "学校",
-    pinyin: "xuéxiào",
-    ru: "школа, образовательное учреждение",
-    usage: "Имя существительное (HSK1).",
-    examples: "我去学校。(Wǒ qù xuéxiào.) — Я иду в школу.\n学校上午八点上课。(Xuéxiào shàngwǔ bā diǎn shàngkè.) — Занятия в школе начинаются в 8 утра."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "点",
-    pinyin: "diǎn",
-    ru: "час; немного; точка",
-    usage: "Квантификатор (HSK1). Для указания времени (часов); также «немного» (一点).",
-    examples: "现在三点。(Xiànzài sān diǎn.) — Сейчас три часа.\n我喝一点水。(Wǒ hē yìdiǎn shuǐ.) — Я пью немного воды."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "分",
-    pinyin: "fēn",
-    ru: "минута",
-    usage: "Квантификатор (HSK1*). Для минут времени; также «делить, балл».",
-    examples: "现在三点十分。(Xiànzài sān diǎn shí fēn.) — Сейчас 3 часа 10 минут.\n五分钟 (wǔ fēnzhōng) — пять минут."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "上午",
-    pinyin: "shàngwǔ",
-    ru: "утро; до полудня",
-    usage: "Имя существительное (HSK1). Время до 12:00.",
-    examples: "上午我学习汉语。(Shàngwǔ wǒ xuéxí Hànyǔ.) — Утром я учу китайский.\n上午八点 (shàngwǔ bā diǎn) — 8 часов утра."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "下午",
-    pinyin: "xiàwǔ",
-    ru: "вторая половина дня; после полудня",
-    usage: "Имя существительное (HSK1). Время после 12:00.",
-    examples: "下午我去学校。(Xiàwǔ wǒ qù xuéxiào.) — После полудня я иду в школу.\n下午三点 (xiàwǔ sān diǎn) — 3 часа дня."
-  },
-  {
-    topic: "L1-9 Который сейчас час",
-    hanzi: "家",
-    pinyin: "jiā",
-    ru: "дом; семья",
-    usage: "Имя существительное (HSK1).",
-    examples: "我在家。(Wǒ zài jiā.) — Я дома.\n我家有四个人。(Wǒ jiā yǒu sì ge rén.) — В моей семье четыре человека."
   }
 ];
 
@@ -419,30 +131,77 @@ function saveWords(skipCloudPush = false) {
 
 saveWords(true);
 
-// ================== ОЗВУЧКА (TTS) ==================
-let cachedVoices = [];
-function updateVoices() {
-  if ('speechSynthesis' in window) {
-    cachedVoices = window.speechSynthesis.getVoices() || [];
+// ================== SRS ==================
+function recordReview(word, knewIt, opts = {}) {
+  const now = Date.now();
+  word.lastReviewed = now;
+  word.updatedAt = now;
+  word.reps = (word.reps || 0) + 1;
+  const mistakes = opts.mistakes || 0;
+
+  if (knewIt) {
+    word.correctCount = (word.correctCount || 0) + 1;
+    if (!word.interval) word.interval = 1;
+    else if (word.interval === 1) word.interval = 3;
+    else word.interval = Math.min(180, Math.max(1, Math.round(word.interval * (word.ease || 2.3))));
+
+    word.ease = Math.min(3.0, (word.ease || 2.3) + 0.05);
+    const baseGain = opts.isWriting ? 20 : 25;
+    const gain = Math.max(5, baseGain - mistakes * 3);
+    word.mastery = Math.min(100, (word.mastery || 0) + gain);
+    word.dueDate = now + word.interval * DAY_MS;
+  } else {
+    word.wrongCount = (word.wrongCount || 0) + 1;
+    word.interval = 0;
+    word.ease = Math.max(1.3, (word.ease || 2.3) - 0.2);
+    word.mastery = Math.max(0, (word.mastery || 0) - 15);
+    word.dueDate = now;
   }
-}
-if ('speechSynthesis' in window) {
-  updateVoices();
-  window.speechSynthesis.onvoiceschanged = updateVoices;
+
+  saveWords();
+  try { renderProgressList(); } catch (e) {}
 }
 
-function speakChinese(text) {
-  if (!text || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'zh-CN';
-    utter.rate = 0.9;
-    if (!cachedVoices.length) updateVoices();
-    const zhVoice = cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'));
-    if (zhVoice) utter.voice = zhVoice;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {}
+function pickNextWordIndex(list, currentIndex = -1) {
+  if (!list.length) return -1;
+  if (list.length === 1) return 0;
+
+  const now = Date.now();
+  const candidates = list.map((w, idx) => ({ w, idx })).filter(x => x.idx !== currentIndex);
+  const due = candidates.filter(x => x.w.reps === 0 || x.w.dueDate <= now);
+  const pool = due.length ? due : candidates;
+
+  pool.sort((a, b) => {
+    const aOver = Math.max(0, now - (a.w.dueDate || 0)) / DAY_MS;
+    const bOver = Math.max(0, now - (b.w.dueDate || 0)) / DAY_MS;
+    const aNew = a.w.reps === 0 ? 1 : 0;
+    const bNew = b.w.reps === 0 ? 1 : 0;
+
+    const aScore = aOver * 10 + (100 - (a.w.mastery || 0)) * 0.5 + (a.w.wrongCount || 0) * 12 + aNew * 30;
+    const bScore = bOver * 10 + (100 - (b.w.mastery || 0)) * 0.5 + (b.w.wrongCount || 0) * 12 + bNew * 30;
+
+    if (bScore !== aScore) return bScore - aScore;
+    return (a.w.dueDate || 0) - (b.w.dueDate || 0);
+  });
+
+  return pool[0].idx;
+}
+
+function getMasteryLabel(m) {
+  if (m >= 85) return 'Освоено';
+  if (m >= 60) return 'Хорошо знаю';
+  if (m >= 30) return 'Учу';
+  if (m > 0) return 'Начало';
+  return 'Новое';
+}
+
+function formatDueDate(w) {
+  if (!w.reps) return 'Новое';
+  const now = Date.now();
+  if (w.dueDate <= now) return 'Пора повторить';
+  const diffDays = Math.ceil((w.dueDate - now) / DAY_MS);
+  if (diffDays <= 1) return 'Повтор через <1 дн.';
+  return 'Повтор через ' + diffDays + ' дн.';
 }
 
 // ================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ==================
@@ -651,79 +410,6 @@ if (document.getElementById('btn-import-paste')) {
 
 loadSyncConfig();
 
-// ================== SRS ==================
-function recordReview(word, knewIt, opts = {}) {
-  const now = Date.now();
-  word.lastReviewed = now;
-  word.updatedAt = now;
-  word.reps = (word.reps || 0) + 1;
-  const mistakes = opts.mistakes || 0;
-
-  if (knewIt) {
-    word.correctCount = (word.correctCount || 0) + 1;
-    if (!word.interval) word.interval = 1;
-    else if (word.interval === 1) word.interval = 3;
-    else word.interval = Math.min(180, Math.max(1, Math.round(word.interval * (word.ease || 2.3))));
-
-    word.ease = Math.min(3.0, (word.ease || 2.3) + 0.05);
-    const baseGain = opts.isWriting ? 20 : 25;
-    const gain = Math.max(5, baseGain - mistakes * 3);
-    word.mastery = Math.min(100, (word.mastery || 0) + gain);
-    word.dueDate = now + word.interval * DAY_MS;
-  } else {
-    word.wrongCount = (word.wrongCount || 0) + 1;
-    word.interval = 0;
-    word.ease = Math.max(1.3, (word.ease || 2.3) - 0.2);
-    word.mastery = Math.max(0, (word.mastery || 0) - 15);
-    word.dueDate = now;
-  }
-
-  saveWords();
-  try { renderProgressList(); } catch (e) {}
-}
-
-function pickNextWordIndex(list, currentIndex = -1) {
-  if (!list.length) return -1;
-  if (list.length === 1) return 0;
-
-  const now = Date.now();
-  const candidates = list.map((w, idx) => ({ w, idx })).filter(x => x.idx !== currentIndex);
-  const due = candidates.filter(x => x.w.reps === 0 || x.w.dueDate <= now);
-  const pool = due.length ? due : candidates;
-
-  pool.sort((a, b) => {
-    const aOver = Math.max(0, now - (a.w.dueDate || 0)) / DAY_MS;
-    const bOver = Math.max(0, now - (b.w.dueDate || 0)) / DAY_MS;
-    const aNew = a.w.reps === 0 ? 1 : 0;
-    const bNew = b.w.reps === 0 ? 1 : 0;
-
-    const aScore = aOver * 10 + (100 - (a.w.mastery || 0)) * 0.5 + (a.w.wrongCount || 0) * 12 + aNew * 30;
-    const bScore = bOver * 10 + (100 - (b.w.mastery || 0)) * 0.5 + (b.w.wrongCount || 0) * 12 + bNew * 30;
-
-    if (bScore !== aScore) return bScore - aScore;
-    return (a.w.dueDate || 0) - (b.w.dueDate || 0);
-  });
-
-  return pool[0].idx;
-}
-
-function getMasteryLabel(m) {
-  if (m >= 85) return 'Освоено';
-  if (m >= 60) return 'Хорошо знаю';
-  if (m >= 30) return 'Учу';
-  if (m > 0) return 'Начало';
-  return 'Новое';
-}
-
-function formatDueDate(w) {
-  if (!w.reps) return 'Новое';
-  const now = Date.now();
-  if (w.dueDate <= now) return 'Пора повторить';
-  const diffDays = Math.ceil((w.dueDate - now) / DAY_MS);
-  if (diffDays <= 1) return 'Повтор через <1 дн.';
-  return 'Повтор через ' + diffDays + ' дн.';
-}
-
 // ================== ВКЛАДКА "ПИСЬМО" ==================
 let currentWordIdx = 0;
 let currentCharIdx = 0;
@@ -849,7 +535,6 @@ function startQuiz() {
           });
           writingWordRecorded = true;
         }
-        speakChinese(words[currentWordIdx].hanzi);
       }
     }
   });
@@ -913,15 +598,21 @@ if (btnDontKnow) {
 let fcIdx = 0;
 let fcStep = 0;
 let fcMode = 1;
-let fcRecorded = false;
+let fcState = 'question'; // 'question' | 'know' | 'dontknow'
 
 const fcMain = document.getElementById('fc-main');
+const fcTop = document.getElementById('fc-top');
 const fcSub = document.getElementById('fc-sub');
 const fcDetails = document.getElementById('fc-details');
+const fcDetailRu = document.getElementById('fc-detail-ru');
+const fcDetailPinyin = document.getElementById('fc-detail-pinyin');
 const fcUsage = document.getElementById('fc-usage');
 const fcExamples = document.getElementById('fc-examples');
 const flashcardEl = document.getElementById('flashcard');
 const btnFcNext = document.getElementById('btn-fc-next');
+const btnFcKnow = document.getElementById('btn-fc-know');
+const btnFcDontKnow = document.getElementById('btn-fc-dont-know');
+const btnFcMistake = document.getElementById('btn-fc-mistake');
 
 document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -932,53 +623,77 @@ document.querySelectorAll('.mode-btn').forEach(btn => {
   });
 });
 
+function revealFlashcardVisuals() {
+  if (words.length === 0 || !flashcardEl) return;
+  const w = words[fcIdx];
+
+  if (fcMode === 1) {
+    if (fcTop) fcTop.textContent = w.pinyin;
+    if (fcMain) fcMain.textContent = w.hanzi;
+    if (fcSub) fcSub.textContent = w.ru;
+    flashcardEl.classList.remove('revealed-mode2');
+    flashcardEl.classList.add('revealed-mode1');
+  } else {
+    if (fcTop) fcTop.textContent = '';
+    if (fcMain) fcMain.textContent = w.ru;
+    if (fcSub) {
+      fcSub.innerHTML = `<span class="fc-hanzi-big">${w.hanzi}</span><span class="fc-pinyin-light">${w.pinyin}</span>`;
+    }
+    flashcardEl.classList.remove('revealed-mode1');
+    flashcardEl.classList.add('revealed-mode2');
+  }
+}
+
 function showFlashcard() {
   if (!fcMain || !fcSub) return;
-  fcRecorded = false;
+  fcState = 'question';
+  fcStep = 0;
+
+  if (flashcardEl) {
+    flashcardEl.classList.remove('revealed-mode1', 'revealed-mode2');
+  }
+  if (fcTop) fcTop.textContent = '';
+  if (fcSub) fcSub.textContent = '';
+  if (fcDetails) fcDetails.classList.add('hidden');
   if (btnFcNext) btnFcNext.disabled = true;
+  if (btnFcKnow) btnFcKnow.classList.remove('hidden');
+  if (btnFcDontKnow) btnFcDontKnow.classList.remove('hidden');
+  if (btnFcMistake) btnFcMistake.classList.add('hidden');
 
   if (words.length === 0) {
     fcMain.textContent = "Нет слов";
-    fcSub.textContent = "";
-    if (fcDetails) fcDetails.classList.add('hidden');
     return;
   }
 
   if (fcIdx < 0 || fcIdx >= words.length) fcIdx = 0;
   const w = words[fcIdx];
-  fcStep = 0;
-  if (fcDetails) fcDetails.classList.add('hidden');
 
   if (fcMode === 1) {
     fcMain.textContent = w.hanzi;
-    fcSub.textContent = '';
   } else {
     fcMain.textContent = w.ru;
-    fcSub.textContent = '';
   }
 }
 
 if (flashcardEl) {
   flashcardEl.addEventListener('click', () => {
-    if (words.length === 0 || !fcMain || !fcSub) return;
+    if (words.length === 0 || !fcMain || !fcSub || fcState !== 'question') return;
     const w = words[fcIdx];
     fcStep++;
+
     if (fcMode === 1) {
-      if (fcStep === 1) fcSub.textContent = w.pinyin;
-      else if (fcStep === 2) {
-        fcMain.textContent = w.hanzi;
-        fcSub.textContent = w.pinyin + ' — ' + w.ru;
-        fcStep = 0;
+      if (fcStep === 1) {
+        if (fcTop) fcTop.textContent = w.pinyin;
+        if (fcSub) fcSub.textContent = w.ru;
+        flashcardEl.classList.add('revealed-mode1');
+        revealCardDetails();
+      } else {
+        revealFlashcardVisuals();
+        revealCardDetails();
       }
     } else {
-      if (fcStep === 1) {
-        fcMain.textContent = w.hanzi;
-        fcSub.textContent = w.ru;
-      } else if (fcStep === 2) {
-        fcMain.textContent = w.hanzi;
-        fcSub.textContent = w.pinyin + ' — ' + w.ru;
-        fcStep = 0;
-      }
+      revealFlashcardVisuals();
+      revealCardDetails();
     }
   });
 }
@@ -987,32 +702,44 @@ function revealCardDetails() {
   if (!fcDetails || words.length === 0) return;
   const w = words[fcIdx];
   fcDetails.classList.remove('hidden');
+  if (fcDetailRu) fcDetailRu.textContent = w.ru || '';
+  if (fcDetailPinyin) fcDetailPinyin.textContent = w.pinyin || '';
   if (fcUsage) fcUsage.textContent = w.usage || '—';
   if (fcExamples) fcExamples.textContent = w.examples || '—';
 }
 
-if (document.getElementById('btn-fc-dont-know')) {
-  document.getElementById('btn-fc-dont-know').addEventListener('click', () => {
-    if (words.length === 0) return;
+if (btnFcKnow) {
+  btnFcKnow.addEventListener('click', () => {
+    if (words.length === 0 || fcState !== 'question') return;
+    fcState = 'know';
+    revealFlashcardVisuals();
     revealCardDetails();
-    speakChinese(words[fcIdx].hanzi);
-    if (!fcRecorded) {
-      recordReview(words[fcIdx], false, { isWriting: false });
-      fcRecorded = true;
-    }
+    if (btnFcKnow) btnFcKnow.classList.add('hidden');
+    if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
+    if (btnFcMistake) btnFcMistake.classList.remove('hidden');
     if (btnFcNext) btnFcNext.disabled = false;
   });
 }
 
-if (document.getElementById('btn-fc-know')) {
-  document.getElementById('btn-fc-know').addEventListener('click', () => {
-    if (words.length === 0) return;
+if (btnFcMistake) {
+  btnFcMistake.addEventListener('click', () => {
+    if (words.length === 0 || fcState !== 'know') return;
+    recordReview(words[fcIdx], false, { isWriting: false });
+    fcIdx = pickNextWordIndex(words, fcIdx);
+    showFlashcard();
+  });
+}
+
+if (btnFcDontKnow) {
+  btnFcDontKnow.addEventListener('click', () => {
+    if (words.length === 0 || fcState !== 'question') return;
+    fcState = 'dontknow';
+    recordReview(words[fcIdx], false, { isWriting: false });
+    revealFlashcardVisuals();
     revealCardDetails();
-    speakChinese(words[fcIdx].hanzi);
-    if (!fcRecorded) {
-      recordReview(words[fcIdx], true, { isWriting: false });
-      fcRecorded = true;
-    }
+    if (btnFcKnow) btnFcKnow.classList.add('hidden');
+    if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
+    if (btnFcMistake) btnFcMistake.classList.add('hidden');
     if (btnFcNext) btnFcNext.disabled = false;
   });
 }
@@ -1020,51 +747,11 @@ if (document.getElementById('btn-fc-know')) {
 if (btnFcNext) {
   btnFcNext.addEventListener('click', () => {
     if (btnFcNext.disabled || words.length === 0) return;
+    if (fcState === 'know') {
+      recordReview(words[fcIdx], true, { isWriting: false });
+    }
     fcIdx = pickNextWordIndex(words, fcIdx);
     showFlashcard();
-  });
-}
-
-// ================== МОДАЛЬНОЕ ОКНО СЛОВА ==================
-const wordModal = document.getElementById('word-modal');
-const modalTopic = document.getElementById('modal-topic');
-const modalHanzi = document.getElementById('modal-hanzi');
-const modalPinyin = document.getElementById('modal-pinyin');
-const modalRu = document.getElementById('modal-ru');
-const modalUsage = document.getElementById('modal-usage');
-const modalExamples = document.getElementById('modal-examples');
-let currentModalWord = null;
-
-function openWordModal(index) {
-  const w = words[index];
-  if (!w || !wordModal) return;
-  currentModalWord = w;
-  if (modalTopic) modalTopic.textContent = w.topic || 'Без темы';
-  if (modalHanzi) modalHanzi.textContent = w.hanzi || '';
-  if (modalPinyin) modalPinyin.textContent = w.pinyin || '';
-  if (modalRu) modalRu.textContent = w.ru || '';
-  if (modalUsage) modalUsage.textContent = w.usage || '—';
-  if (modalExamples) modalExamples.textContent = w.examples || '—';
-  wordModal.classList.remove('hidden');
-  speakChinese(w.hanzi);
-}
-
-function closeWordModal() {
-  if (wordModal) wordModal.classList.add('hidden');
-  currentModalWord = null;
-}
-
-if (document.getElementById('modal-close')) {
-  document.getElementById('modal-close').addEventListener('click', closeWordModal);
-}
-if (wordModal) {
-  wordModal.addEventListener('click', e => {
-    if (e.target === wordModal) closeWordModal();
-  });
-}
-if (document.getElementById('modal-audio-btn')) {
-  document.getElementById('modal-audio-btn').addEventListener('click', () => {
-    if (currentModalWord) speakChinese(currentModalWord.hanzi);
   });
 }
 
@@ -1072,6 +759,72 @@ if (document.getElementById('modal-audio-btn')) {
 const addForm = document.getElementById('add-word-form');
 const wordsList = document.getElementById('words-list');
 const topicsList = document.getElementById('topics-list');
+
+function convertNumberedPinyin(str) {
+  const toneMap = {
+    a: ['ā', 'á', 'ǎ', 'à'],
+    e: ['ē', 'é', 'ě', 'è'],
+    i: ['ī', 'í', 'ǐ', 'ì'],
+    o: ['ō', 'ó', 'ǒ', 'ò'],
+    u: ['ū', 'ú', 'ǔ', 'ù'],
+    'ü': ['ǖ', 'ǘ', 'ǚ', 'ǜ']
+  };
+  const upperMap = {
+    A: ['Ā', 'Á', 'Ǎ', 'À'],
+    E: ['Ē', 'É', 'Ě', 'È'],
+    I: ['Ī', 'Í', 'Ǐ', 'Ì'],
+    O: ['Ō', 'Ó', 'Ǒ', 'Ò'],
+    U: ['Ū', 'Ú', 'Ǔ', 'Ù'],
+    'Ü': ['Ǖ', 'Ǘ', 'Ǚ', 'Ǜ']
+  };
+
+  return str.replace(/([a-zA-ZüÜvV]+)([0-5])/g, (match, letters, digit) => {
+    const tone = Number(digit);
+    let word = letters.replace(/v/g, 'ü').replace(/V/g, 'Ü');
+    if (tone === 0 || tone === 5) return word;
+
+    let idx = -1;
+    const lower = word.toLowerCase();
+    if (lower.includes('a')) idx = lower.indexOf('a');
+    else if (lower.includes('e')) idx = lower.indexOf('e');
+    else if (lower.includes('ou')) idx = lower.indexOf('o');
+    else {
+      for (let i = lower.length - 1; i >= 0; i--) {
+        if ('aeiouü'.includes(lower[i])) { idx = i; break; }
+      }
+    }
+    if (idx === -1) return word;
+
+    const ch = word[idx];
+    const map = ch === ch.toUpperCase() ? upperMap : toneMap;
+    const base = ch.toLowerCase();
+    const replacement = (map[ch] || map[base])[tone - 1];
+    if (!replacement) return word;
+    return word.slice(0, idx) + replacement + word.slice(idx + 1);
+  });
+}
+
+let lastFormField = null;
+document.querySelectorAll('#add-word-form input, #add-word-form textarea').forEach(el => {
+  el.addEventListener('focus', () => { lastFormField = el; });
+});
+
+const toneBar = document.getElementById('tone-bar');
+if (toneBar) {
+  toneBar.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = lastFormField || document.getElementById('input-pinyin');
+      if (!target) return;
+      const char = btn.dataset.tone;
+      const start = target.selectionStart ?? target.value.length;
+      const end = target.selectionEnd ?? target.value.length;
+      target.value = target.value.slice(0, start) + char + target.value.slice(end);
+      const newPos = start + char.length;
+      target.focus();
+      try { target.setSelectionRange(newPos, newPos); } catch (e) {}
+    });
+  });
+}
 
 function renderWordsList() {
   if (!wordsList) return;
@@ -1102,10 +855,9 @@ function renderWordsList() {
       const row = document.createElement('div');
       row.className = 'word-item';
       row.innerHTML = `
-        <div class="word-item-info"><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
+        <div><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
         <button class="word-delete" data-index="${item._index}" title="Удалить">×</button>
       `;
-      row.addEventListener('click', () => openWordModal(item._index));
       groupDiv.appendChild(row);
     });
 
@@ -1113,13 +865,12 @@ function renderWordsList() {
   });
 
   wordsList.querySelectorAll('.word-delete').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
+    btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.index);
       words.splice(idx, 1);
       saveWords();
-      try { renderWordsList(); } catch (err) {}
-      try { renderProgressList(); } catch (err) {}
+      try { renderWordsList(); } catch (e) {}
+      try { renderProgressList(); } catch (e) {}
 
       if (words.length === 0) {
         currentWordIdx = 0;
@@ -1128,8 +879,8 @@ function renderWordsList() {
         if (currentWordIdx >= words.length) currentWordIdx = 0;
         if (fcIdx >= words.length) fcIdx = 0;
       }
-      try { loadWritingWord(); } catch (err) {}
-      try { showFlashcard(); } catch (err) {}
+      try { loadWritingWord(); } catch (e) {}
+      try { showFlashcard(); } catch (e) {}
     });
   });
 }
@@ -1140,16 +891,16 @@ if (addForm) {
     const newWord = normalizeWord({
       topic: document.getElementById('input-topic').value.trim() || 'Без темы',
       hanzi: document.getElementById('input-hanzi').value.trim(),
-      pinyin: document.getElementById('input-pinyin').value.trim(),
+      pinyin: convertNumberedPinyin(document.getElementById('input-pinyin').value.trim()),
       ru: document.getElementById('input-ru').value.trim(),
       usage: document.getElementById('input-usage').value.trim(),
-      examples: document.getElementById('input-examples').value.trim()
+      examples: convertNumberedPinyin(document.getElementById('input-examples').value.trim())
     }, words.length);
 
     words.push(newWord);
     saveWords();
-    try { renderWordsList(); } catch (err) {}
-    try { renderProgressList(); } catch (err) {}
+    try { renderWordsList(); } catch (e) {}
+    try { renderProgressList(); } catch (e) {}
     addForm.reset();
   });
 }
@@ -1230,18 +981,6 @@ const ctx = canvas ? canvas.getContext('2d') : null;
 let drawing = false;
 let currentTool = 'pen';
 let lastX = 0, lastY = 0;
-let editingNoteIndex = -1;
-
-const notesEditBanner = document.getElementById('notes-edit-banner');
-const toolSaveBtn = document.getElementById('tool-save');
-
-function clearCanvasPixels() {
-  if (!canvas || !ctx) return;
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.restore();
-}
 
 function resizeCanvas() {
   if (!canvas || !ctx) return;
@@ -1258,7 +997,7 @@ function resizeCanvas() {
 
   canvas.width = rect.width * dpr;
   canvas.height = rect.height * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.scale(dpr, dpr);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -1322,50 +1061,13 @@ if (document.getElementById('tool-eraser')) {
 
 if (document.getElementById('tool-clear')) {
   document.getElementById('tool-clear').addEventListener('click', () => {
-    clearCanvasPixels();
-  });
-}
-
-function exitEditNoteMode() {
-  editingNoteIndex = -1;
-  if (notesEditBanner) notesEditBanner.classList.add('hidden');
-  if (toolSaveBtn) toolSaveBtn.textContent = 'Сохранить';
-}
-
-if (document.getElementById('btn-cancel-edit')) {
-  document.getElementById('btn-cancel-edit').addEventListener('click', () => {
-    exitEditNoteMode();
-    clearCanvasPixels();
+    if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
   });
 }
 
 const savedNotesDiv = document.getElementById('saved-notes');
 let notes = [];
 try { notes = JSON.parse(safeStorageGet(NOTES_KEY) || '[]'); } catch (e) { notes = []; }
-
-function loadNoteIntoCanvas(idx) {
-  if (!canvas || !ctx || idx < 0 || idx >= notes.length) return;
-  const img = new Image();
-  img.onload = () => {
-    const r = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) {
-      canvas.width = Math.round(r.width * dpr);
-      canvas.height = Math.round(r.height * dpr);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.clearRect(0, 0, r.width, r.height);
-    ctx.drawImage(img, 0, 0, r.width, r.height);
-
-    editingNoteIndex = idx;
-    if (notesEditBanner) notesEditBanner.classList.remove('hidden');
-    if (toolSaveBtn) toolSaveBtn.textContent = 'Обновить';
-    canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-  img.src = notes[idx];
-}
 
 function renderNotes() {
   if (!savedNotesDiv) return;
@@ -1375,48 +1077,27 @@ function renderNotes() {
     card.className = 'note-card';
     card.innerHTML = `
       <img src="${dataUrl}" alt="Заметка">
-      <div class="note-actions">
-        <button class="note-edit" data-idx="${idx}" title="Редактировать">✎</button>
-        <button class="note-delete" data-idx="${idx}" title="Удалить">×</button>
-      </div>
+      <button class="note-delete" data-idx="${idx}">×</button>
     `;
     savedNotesDiv.appendChild(card);
   });
-
-  savedNotesDiv.querySelectorAll('.note-edit').forEach(btn => {
-    btn.addEventListener('click', () => {
-      loadNoteIntoCanvas(Number(btn.dataset.idx));
-    });
-  });
-
   savedNotesDiv.querySelectorAll('.note-delete').forEach(btn => {
     btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.idx);
-      notes.splice(idx, 1);
-      if (editingNoteIndex === idx) {
-        exitEditNoteMode();
-      } else if (editingNoteIndex > idx) {
-        editingNoteIndex--;
-      }
+      notes.splice(Number(btn.dataset.idx), 1);
       safeStorageSet(NOTES_KEY, JSON.stringify(notes));
       renderNotes();
     });
   });
 }
 
-if (toolSaveBtn) {
-  toolSaveBtn.addEventListener('click', () => {
+if (document.getElementById('tool-save')) {
+  document.getElementById('tool-save').addEventListener('click', () => {
     if (!canvas || !ctx) return;
     const dataUrl = canvas.toDataURL('image/png');
-    if (editingNoteIndex >= 0 && editingNoteIndex < notes.length) {
-      notes[editingNoteIndex] = dataUrl;
-      exitEditNoteMode();
-    } else {
-      notes.unshift(dataUrl);
-    }
+    notes.unshift(dataUrl);
     safeStorageSet(NOTES_KEY, JSON.stringify(notes));
     renderNotes();
-    clearCanvasPixels();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
   });
 }
 

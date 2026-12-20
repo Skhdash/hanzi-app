@@ -73,11 +73,17 @@ body {
 .screen.active { display: block; }
 
 /* Письмо */
+.word-prompt-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+}
 .word-prompt {
   text-align: center;
   font-size: 22px;
   font-weight: 500;
-  min-height: 30px;
 }
 
 .pinyin-reveal {
@@ -208,6 +214,7 @@ body {
 }
 
 .flashcard {
+  position: relative;
   background: var(--beige-light);
   border-radius: 16px;
   padding: 24px 16px;
@@ -414,6 +421,13 @@ body {
   gap: 8px;
 }
 .word-item:first-of-type { border-top: none; }
+.word-text {
+  cursor: pointer;
+  flex: 1;
+  padding: 2px 0;
+  user-select: none;
+}
+.word-text:active { opacity: 0.65; }
 .word-delete {
   border: none;
   background: transparent;
@@ -421,6 +435,7 @@ body {
   font-size: 18px;
   cursor: pointer;
   padding: 4px 8px;
+  flex-shrink: 0;
 }
 
 /* Прогресс */

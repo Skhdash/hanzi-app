@@ -132,23 +132,6 @@ function saveWords(skipCloudPush = false) {
 saveWords(true);
 
 // ================== ОЗВУЧКА (СИСТЕМНЫЙ КИТАЙСКИЙ ГОЛОС ТЕЛЕФОНА) ==================
-let cachedZhVoice = null;
-
-function refreshSpeechVoices() {
-  if (!('speechSynthesis' in window)) return;
-  try {
-    const voices = window.speechSynthesis.getVoices() || [];
-    cachedZhVoice = voices.find(v => v.lang && /^zh/i.test(v.lang)) || null;
-  } catch (e) {}
-}
-
-if ('speechSynthesis' in window) {
-  refreshSpeechVoices();
-  try {
-    window.speechSynthesis.onvoiceschanged = refreshSpeechVoices;
-  } catch (e) {}
-}
-
 function playHanziAudio(text) {
   if (!text) return;
   if (!('speechSynthesis' in window)) return;
@@ -157,9 +140,6 @@ function playHanziAudio(text) {
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = 'zh-CN';
     utter.rate = 0.85;
-    utter.pitch = 1;
-    if (!cachedZhVoice) refreshSpeechVoices();
-    if (cachedZhVoice) utter.voice = cachedZhVoice;
     window.speechSynthesis.speak(utter);
   } catch (e) {}
 }
@@ -461,15 +441,6 @@ const targetDiv = document.getElementById('character-target');
 const btnNext = document.getElementById('btn-next');
 const btnRestart = document.getElementById('btn-restart');
 const btnDontKnow = document.getElementById('btn-dont-know');
-const btnWriteAudio = document.getElementById('btn-write-audio');
-
-if (btnWriteAudio) {
-  btnWriteAudio.addEventListener('click', () => {
-    if (words.length === 0) return;
-    const w = words[currentWordIdx];
-    playHanziAudio(w.hanzi);
-  });
-}
 
 function flashWriting(color) {
   if (!writingArea) return;
@@ -570,6 +541,10 @@ function startQuiz() {
         if (pinyinReveal) pinyinReveal.textContent = words[currentWordIdx].pinyin;
         isWordCompleted = true;
         if (btnNext) btnNext.disabled = false;
+
+        // Автоматическая озвучка при правильном написании
+        playHanziAudio(words[currentWordIdx].hanzi);
+
         if (!writingWordRecorded) {
           recordReview(words[currentWordIdx], !writingWordHinted, {
             isWriting: true,
@@ -655,15 +630,6 @@ const btnFcNext = document.getElementById('btn-fc-next');
 const btnFcKnow = document.getElementById('btn-fc-know');
 const btnFcDontKnow = document.getElementById('btn-fc-dont-know');
 const btnFcMistake = document.getElementById('btn-fc-mistake');
-const btnFcAudio = document.getElementById('btn-fc-audio');
-
-if (btnFcAudio) {
-  btnFcAudio.addEventListener('click', e => {
-    e.stopPropagation();
-    if (words.length === 0) return;
-    playHanziAudio(words[fcIdx].hanzi);
-  });
-}
 
 document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -684,7 +650,6 @@ function revealFlashcardVisuals() {
     if (fcSub) fcSub.textContent = w.ru;
     flashcardEl.classList.remove('revealed-mode2');
     flashcardEl.classList.add('revealed-mode1');
-    if (btnFcAudio) btnFcAudio.classList.remove('hidden');
   } else {
     if (fcTop) fcTop.textContent = '';
     if (fcMain) fcMain.textContent = w.ru;
@@ -693,7 +658,6 @@ function revealFlashcardVisuals() {
     }
     flashcardEl.classList.remove('revealed-mode1');
     flashcardEl.classList.add('revealed-mode2');
-    if (btnFcAudio) btnFcAudio.classList.remove('hidden');
   }
 }
 
@@ -712,11 +676,6 @@ function showFlashcard() {
   if (btnFcKnow) btnFcKnow.classList.remove('hidden');
   if (btnFcDontKnow) btnFcDontKnow.classList.remove('hidden');
   if (btnFcMistake) btnFcMistake.classList.add('hidden');
-
-  if (btnFcAudio) {
-    if (fcMode === 1) btnFcAudio.classList.remove('hidden');
-    else btnFcAudio.classList.add('hidden');
-  }
 
   if (words.length === 0) {
     fcMain.textContent = "Нет слов";
@@ -776,6 +735,9 @@ if (btnFcKnow) {
     if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
     if (btnFcMistake) btnFcMistake.classList.remove('hidden');
     if (btnFcNext) btnFcNext.disabled = false;
+
+    // Автоматическая озвучка при нажатии «Знаю»
+    playHanziAudio(words[fcIdx].hanzi);
   });
 }
 
@@ -799,6 +761,9 @@ if (btnFcDontKnow) {
     if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
     if (btnFcMistake) btnFcMistake.classList.add('hidden');
     if (btnFcNext) btnFcNext.disabled = false;
+
+    // Автоматическая озвучка при нажатии «Не знаю»
+    playHanziAudio(words[fcIdx].hanzi);
   });
 }
 
@@ -913,11 +878,8 @@ function renderWordsList() {
       const row = document.createElement('div');
       row.className = 'word-item';
       row.innerHTML = `
-        <div><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
-        <div class="word-item-actions">
-          <button class="word-audio-btn" data-hanzi="${item.hanzi}" title="Прослушать">🔊</button>
-          <button class="word-delete" data-index="${item._index}" title="Удалить">×</button>
-        </div>
+        <div class="word-text" data-hanzi="${item.hanzi}"><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
+        <button class="word-delete" data-index="${item._index}" title="Удалить">×</button>
       `;
       groupDiv.appendChild(row);
     });
@@ -925,10 +887,10 @@ function renderWordsList() {
     wordsList.appendChild(groupDiv);
   });
 
-  wordsList.querySelectorAll('.word-audio-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      playHanziAudio(btn.dataset.hanzi);
+  // Автоматическая озвучка при нажатии на слово
+  wordsList.querySelectorAll('.word-text').forEach(el => {
+    el.addEventListener('click', () => {
+      playHanziAudio(el.dataset.hanzi);
     });
   });
 
@@ -1169,18 +1131,18 @@ if (document.getElementById('tool-save')) {
   });
 }
 
-// ================== РЕГИСТРАЦИЯ SERVICE WORKER (АВТООБНОВЛЕНИЕ ДЛЯ ЯНДЕКСА) ==================
+// ================== РЕГИСТРАЦИЯ SERVICE WORKER (АВТООБНОВЛЕНИЕ) ==================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js?v=4', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=5', { updateViaCache: 'none' });
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshing) return;
-        if (sessionStorage.getItem('hanzi_sw_reloaded_v4')) return;
+        if (sessionStorage.getItem('hanzi_sw_reloaded_v5')) return;
         refreshing = true;
-        sessionStorage.setItem('hanzi_sw_reloaded_v4', '1');
+        sessionStorage.setItem('hanzi_sw_reloaded_v5', '1');
         window.location.reload();
       });
     } catch (e) {}

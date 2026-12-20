@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>汉字 — Тренажёр</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=5">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ede4d3">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,7 +32,9 @@
     <main class="content">
       <!-- ЭКРАН 1: ПИСЬМО -->
       <section id="screen-writing" class="screen active">
-        <div class="word-prompt" id="word-prompt">…</div>
+        <div class="word-prompt-wrap">
+          <div class="word-prompt" id="word-prompt">…</div>
+        </div>
         <div class="pinyin-reveal" id="pinyin-reveal"></div>
         <div class="writing-area" id="writing-area">
           <div class="writing-box">
@@ -211,6 +216,6 @@
       </section>
     </main>
   </div>
-  <script src="script.js"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

@@ -28,7 +28,6 @@ body {
 .header h1 { font-size: 42px; font-weight: 600; letter-spacing: 4px; }
 .subtitle { margin-top: 4px; color: var(--text-soft); font-size: 13px; letter-spacing: 1px; }
 
-/* Меню из 5 вкладок */
 .menu {
   display: flex;
   gap: 3px;
@@ -262,6 +261,25 @@ body {
   align-items: center;
 }
 .file-label { display: inline-flex; align-items: center; cursor: pointer; }
+
+.paste-import {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.paste-import textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--beige-dark);
+  border-radius: 10px;
+  background: var(--beige-mid);
+  color: var(--text);
+  font-size: 12px;
+  font-family: monospace;
+  resize: vertical;
+}
+
 .sync-status {
   margin-top: 8px;
   font-size: 12px;
@@ -294,12 +312,17 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 6px 0;
+  padding: 8px 4px;
   border-top: 1px solid var(--beige-mid);
   font-size: 14px;
   gap: 8px;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
 }
+.word-item:hover { background: var(--beige-mid); }
 .word-item:first-of-type { border-top: none; }
+.word-item-info { flex: 1; }
 .word-delete {
   border: none;
   background: transparent;
@@ -401,6 +424,28 @@ body {
 }
 .tool-btn.active { background: var(--beige-light); font-weight: 600; }
 
+.notes-edit-banner {
+  background: #f3e6c8;
+  color: #8a6d2b;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.notes-edit-banner.hidden { display: none; }
+.notes-edit-banner button {
+  border: none;
+  background: var(--text);
+  color: var(--beige-light);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .canvas-wrap {
   background: var(--beige-light);
   border-radius: 16px;
@@ -409,7 +454,7 @@ body {
 }
 #notes-canvas {
   width: 100%;
-  height: 240px;
+  height: 360px;
   display: block;
   touch-action: none;
   cursor: crosshair;
@@ -428,34 +473,106 @@ body {
   padding: 6px;
 }
 .note-card img { width: 100%; border-radius: 8px; display: block; }
-.note-delete {
+.note-actions {
   position: absolute;
   top: 4px;
   right: 4px;
-  background: rgba(250,246,238,0.9);
+  display: flex;
+  gap: 4px;
+}
+.note-edit, .note-delete {
+  background: rgba(250,246,238,0.92);
   border: none;
   border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  color: var(--red);
-  font-size: 14px;
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
   cursor: pointer;
-}
-
-.paste-import {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
+  align-items: center;
+  justify-content: center;
 }
-.paste-import textarea {
+.note-edit { color: var(--text); }
+.note-delete { color: var(--red); font-size: 16px; }
+
+/* Модальное окно слова */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(74, 63, 51, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+.modal-overlay.hidden { display: none; }
+.modal-card {
+  background: var(--beige-light);
+  border-radius: 20px;
+  padding: 20px;
   width: 100%;
-  padding: 8px;
-  border: 1px solid var(--beige-dark);
-  border-radius: 10px;
-  background: var(--beige-mid);
-  color: var(--text);
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 8px 28px rgba(74, 63, 51, 0.25);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.modal-topic {
   font-size: 12px;
-  font-family: monospace;
-  resize: vertical;
+  color: var(--text-soft);
+  background: var(--beige-mid);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.modal-close {
+  border: none;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 24px;
+  cursor: pointer;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.modal-hanzi {
+  font-size: 42px;
+  font-weight: 600;
+  text-align: center;
+  margin: 6px 0;
+}
+.modal-pinyin-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  color: var(--text-soft);
+  margin-bottom: 10px;
+}
+.audio-btn {
+  border: none;
+  background: var(--beige-dark);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.audio-btn:active { transform: scale(0.95); }
+.modal-ru {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 500;
+  margin-bottom: 14px;
+}
+.modal-section {
+  background: var(--beige-mid);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
 }

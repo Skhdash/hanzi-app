@@ -82,7 +82,7 @@
 
       <!-- ЭКРАН 3: МОИ СЛОВА + СИНХРОНИЗАЦИЯ -->
       <section id="screen-words" class="screen">
-                <div class="sync-panel">
+        <div class="sync-panel">
           <h2 class="section-title">Синхронизация (телефон ↔ ПК)</h2>
           <p class="hint" style="text-align:left; margin:0 0 8px;">
             Работает через <strong>GitHub Gist</strong> без VPN. Вставь ID гиста и GitHub-токен одинаково на всех устройствах.
@@ -100,7 +100,7 @@
               <input type="file" id="import-json-input" accept=".json,application/json" hidden>
             </label>
           </div>
-                    <div class="paste-import">
+          <div class="paste-import">
             <textarea id="json-paste-area" rows="2" placeholder='Вставь сюда JSON: {"words": [...]} или [...]'></textarea>
             <button id="btn-import-paste" class="btn-primary small" type="button">Импортировать текст</button>
           </div>
@@ -132,6 +132,7 @@
         </form>
 
         <h2 class="section-title" style="margin-top: 24px;">Мои списки</h2>
+        <p class="hint" style="text-align:left; margin-top:0;">Нажми на слово, чтобы открыть подробную карточку и услышать озвучку.</p>
         <div id="words-list" class="words-list"></div>
       </section>
 
@@ -168,6 +169,11 @@
           <button id="tool-save" class="btn-primary small">Сохранить</button>
         </div>
 
+        <div id="notes-edit-banner" class="notes-edit-banner hidden">
+          <span>Редактирование заметки</span>
+          <button id="btn-cancel-edit" type="button">Отменить</button>
+        </div>
+
         <div class="canvas-wrap">
           <canvas id="notes-canvas"></canvas>
         </div>
@@ -178,6 +184,31 @@
       </section>
     </main>
   </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО СЛОВА -->
+  <div id="word-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-topic" id="modal-topic"></span>
+        <button id="modal-close" class="modal-close" type="button">×</button>
+      </div>
+      <div class="modal-hanzi" id="modal-hanzi"></div>
+      <div class="modal-pinyin-row">
+        <span id="modal-pinyin"></span>
+        <button id="modal-audio-btn" class="audio-btn" type="button" title="Прослушать">🔊</button>
+      </div>
+      <div class="modal-ru" id="modal-ru"></div>
+      <div class="modal-section">
+        <div class="detail-label">Значение и употребление</div>
+        <div class="detail-text" id="modal-usage"></div>
+      </div>
+      <div class="modal-section">
+        <div class="detail-label">Примеры</div>
+        <div class="detail-text examples" id="modal-examples"></div>
+      </div>
+    </div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>

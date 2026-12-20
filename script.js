@@ -419,7 +419,33 @@ function saveWords(skipCloudPush = false) {
 
 saveWords(true);
 
-// ================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК (СТАВИМ СРАЗУ) ==================
+// ================== ОЗВУЧКА (TTS) ==================
+let cachedVoices = [];
+function updateVoices() {
+  if ('speechSynthesis' in window) {
+    cachedVoices = window.speechSynthesis.getVoices() || [];
+  }
+}
+if ('speechSynthesis' in window) {
+  updateVoices();
+  window.speechSynthesis.onvoiceschanged = updateVoices;
+}
+
+function speakChinese(text) {
+  if (!text || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'zh-CN';
+    utter.rate = 0.9;
+    if (!cachedVoices.length) updateVoices();
+    const zhVoice = cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith('zh'));
+    if (zhVoice) utter.voice = zhVoice;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+// ================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ==================
 document.querySelectorAll('.menu-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
@@ -823,6 +849,7 @@ function startQuiz() {
           });
           writingWordRecorded = true;
         }
+        speakChinese(words[currentWordIdx].hanzi);
       }
     }
   });
@@ -968,6 +995,7 @@ if (document.getElementById('btn-fc-dont-know')) {
   document.getElementById('btn-fc-dont-know').addEventListener('click', () => {
     if (words.length === 0) return;
     revealCardDetails();
+    speakChinese(words[fcIdx].hanzi);
     if (!fcRecorded) {
       recordReview(words[fcIdx], false, { isWriting: false });
       fcRecorded = true;
@@ -980,6 +1008,7 @@ if (document.getElementById('btn-fc-know')) {
   document.getElementById('btn-fc-know').addEventListener('click', () => {
     if (words.length === 0) return;
     revealCardDetails();
+    speakChinese(words[fcIdx].hanzi);
     if (!fcRecorded) {
       recordReview(words[fcIdx], true, { isWriting: false });
       fcRecorded = true;
@@ -993,6 +1022,49 @@ if (btnFcNext) {
     if (btnFcNext.disabled || words.length === 0) return;
     fcIdx = pickNextWordIndex(words, fcIdx);
     showFlashcard();
+  });
+}
+
+// ================== МОДАЛЬНОЕ ОКНО СЛОВА ==================
+const wordModal = document.getElementById('word-modal');
+const modalTopic = document.getElementById('modal-topic');
+const modalHanzi = document.getElementById('modal-hanzi');
+const modalPinyin = document.getElementById('modal-pinyin');
+const modalRu = document.getElementById('modal-ru');
+const modalUsage = document.getElementById('modal-usage');
+const modalExamples = document.getElementById('modal-examples');
+let currentModalWord = null;
+
+function openWordModal(index) {
+  const w = words[index];
+  if (!w || !wordModal) return;
+  currentModalWord = w;
+  if (modalTopic) modalTopic.textContent = w.topic || 'Без темы';
+  if (modalHanzi) modalHanzi.textContent = w.hanzi || '';
+  if (modalPinyin) modalPinyin.textContent = w.pinyin || '';
+  if (modalRu) modalRu.textContent = w.ru || '';
+  if (modalUsage) modalUsage.textContent = w.usage || '—';
+  if (modalExamples) modalExamples.textContent = w.examples || '—';
+  wordModal.classList.remove('hidden');
+  speakChinese(w.hanzi);
+}
+
+function closeWordModal() {
+  if (wordModal) wordModal.classList.add('hidden');
+  currentModalWord = null;
+}
+
+if (document.getElementById('modal-close')) {
+  document.getElementById('modal-close').addEventListener('click', closeWordModal);
+}
+if (wordModal) {
+  wordModal.addEventListener('click', e => {
+    if (e.target === wordModal) closeWordModal();
+  });
+}
+if (document.getElementById('modal-audio-btn')) {
+  document.getElementById('modal-audio-btn').addEventListener('click', () => {
+    if (currentModalWord) speakChinese(currentModalWord.hanzi);
   });
 }
 
@@ -1030,9 +1102,10 @@ function renderWordsList() {
       const row = document.createElement('div');
       row.className = 'word-item';
       row.innerHTML = `
-        <div><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
+        <div class="word-item-info"><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
         <button class="word-delete" data-index="${item._index}" title="Удалить">×</button>
       `;
+      row.addEventListener('click', () => openWordModal(item._index));
       groupDiv.appendChild(row);
     });
 
@@ -1040,12 +1113,13 @@ function renderWordsList() {
   });
 
   wordsList.querySelectorAll('.word-delete').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
       const idx = Number(btn.dataset.index);
       words.splice(idx, 1);
       saveWords();
-      try { renderWordsList(); } catch (e) {}
-      try { renderProgressList(); } catch (e) {}
+      try { renderWordsList(); } catch (err) {}
+      try { renderProgressList(); } catch (err) {}
 
       if (words.length === 0) {
         currentWordIdx = 0;
@@ -1054,8 +1128,8 @@ function renderWordsList() {
         if (currentWordIdx >= words.length) currentWordIdx = 0;
         if (fcIdx >= words.length) fcIdx = 0;
       }
-      try { loadWritingWord(); } catch (e) {}
-      try { showFlashcard(); } catch (e) {}
+      try { loadWritingWord(); } catch (err) {}
+      try { showFlashcard(); } catch (err) {}
     });
   });
 }
@@ -1074,8 +1148,8 @@ if (addForm) {
 
     words.push(newWord);
     saveWords();
-    try { renderWordsList(); } catch (e) {}
-    try { renderProgressList(); } catch (e) {}
+    try { renderWordsList(); } catch (err) {}
+    try { renderProgressList(); } catch (err) {}
     addForm.reset();
   });
 }
@@ -1156,6 +1230,18 @@ const ctx = canvas ? canvas.getContext('2d') : null;
 let drawing = false;
 let currentTool = 'pen';
 let lastX = 0, lastY = 0;
+let editingNoteIndex = -1;
+
+const notesEditBanner = document.getElementById('notes-edit-banner');
+const toolSaveBtn = document.getElementById('tool-save');
+
+function clearCanvasPixels() {
+  if (!canvas || !ctx) return;
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.restore();
+}
 
 function resizeCanvas() {
   if (!canvas || !ctx) return;
@@ -1172,7 +1258,7 @@ function resizeCanvas() {
 
   canvas.width = rect.width * dpr;
   canvas.height = rect.height * dpr;
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -1236,13 +1322,50 @@ if (document.getElementById('tool-eraser')) {
 
 if (document.getElementById('tool-clear')) {
   document.getElementById('tool-clear').addEventListener('click', () => {
-    if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    clearCanvasPixels();
+  });
+}
+
+function exitEditNoteMode() {
+  editingNoteIndex = -1;
+  if (notesEditBanner) notesEditBanner.classList.add('hidden');
+  if (toolSaveBtn) toolSaveBtn.textContent = 'Сохранить';
+}
+
+if (document.getElementById('btn-cancel-edit')) {
+  document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+    exitEditNoteMode();
+    clearCanvasPixels();
   });
 }
 
 const savedNotesDiv = document.getElementById('saved-notes');
 let notes = [];
 try { notes = JSON.parse(safeStorageGet(NOTES_KEY) || '[]'); } catch (e) { notes = []; }
+
+function loadNoteIntoCanvas(idx) {
+  if (!canvas || !ctx || idx < 0 || idx >= notes.length) return;
+  const img = new Image();
+  img.onload = () => {
+    const r = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(r.width * dpr) || canvas.height !== Math.round(r.height * dpr)) {
+      canvas.width = Math.round(r.width * dpr);
+      canvas.height = Math.round(r.height * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.drawImage(img, 0, 0, r.width, r.height);
+
+    editingNoteIndex = idx;
+    if (notesEditBanner) notesEditBanner.classList.remove('hidden');
+    if (toolSaveBtn) toolSaveBtn.textContent = 'Обновить';
+    canvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  img.src = notes[idx];
+}
 
 function renderNotes() {
   if (!savedNotesDiv) return;
@@ -1252,27 +1375,48 @@ function renderNotes() {
     card.className = 'note-card';
     card.innerHTML = `
       <img src="${dataUrl}" alt="Заметка">
-      <button class="note-delete" data-idx="${idx}">×</button>
+      <div class="note-actions">
+        <button class="note-edit" data-idx="${idx}" title="Редактировать">✎</button>
+        <button class="note-delete" data-idx="${idx}" title="Удалить">×</button>
+      </div>
     `;
     savedNotesDiv.appendChild(card);
   });
+
+  savedNotesDiv.querySelectorAll('.note-edit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      loadNoteIntoCanvas(Number(btn.dataset.idx));
+    });
+  });
+
   savedNotesDiv.querySelectorAll('.note-delete').forEach(btn => {
     btn.addEventListener('click', () => {
-      notes.splice(Number(btn.dataset.idx), 1);
+      const idx = Number(btn.dataset.idx);
+      notes.splice(idx, 1);
+      if (editingNoteIndex === idx) {
+        exitEditNoteMode();
+      } else if (editingNoteIndex > idx) {
+        editingNoteIndex--;
+      }
       safeStorageSet(NOTES_KEY, JSON.stringify(notes));
       renderNotes();
     });
   });
 }
 
-if (document.getElementById('tool-save')) {
-  document.getElementById('tool-save').addEventListener('click', () => {
+if (toolSaveBtn) {
+  toolSaveBtn.addEventListener('click', () => {
     if (!canvas || !ctx) return;
     const dataUrl = canvas.toDataURL('image/png');
-    notes.unshift(dataUrl);
+    if (editingNoteIndex >= 0 && editingNoteIndex < notes.length) {
+      notes[editingNoteIndex] = dataUrl;
+      exitEditNoteMode();
+    } else {
+      notes.unshift(dataUrl);
+    }
     safeStorageSet(NOTES_KEY, JSON.stringify(notes));
     renderNotes();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    clearCanvasPixels();
   });
 }
 

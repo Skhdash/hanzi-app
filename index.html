@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>汉字 — Тренажёр</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#ede4d3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>汉字</h1>
+      <p class="subtitle">Тренажёр иероглифов</p>
+    </header>
+
+    <nav class="menu">
+      <button class="menu-btn active" data-screen="writing">Письмо</button>
+      <button class="menu-btn" data-screen="flashcards">Карточки</button>
+      <button class="menu-btn" data-screen="words">Слова</button>
+      <button class="menu-btn" data-screen="progress">Прогресс</button>
+      <button class="menu-btn" data-screen="notes">Заметки</button>
+    </nav>
+
+    <main class="content">
+      <!-- ЭКРАН 1: ПИСЬМО -->
+      <section id="screen-writing" class="screen active">
+        <div class="word-prompt" id="word-prompt">…</div>
+        <div class="pinyin-reveal" id="pinyin-reveal"></div>
+        <div class="writing-area" id="writing-area">
+          <div class="writing-box">
+            <svg class="writing-grid" viewBox="0 0 240 240" preserveAspectRatio="none">
+              <line x1="120" y1="0" x2="120" y2="240"></line>
+              <line x1="0" y1="120" x2="240" y2="120"></line>
+              <line x1="0" y1="0" x2="240" y2="240"></line>
+              <line x1="240" y1="0" x2="0" y2="240"></line>
+            </svg>
+            <div id="character-target"></div>
+          </div>
+        </div>
+        <div class="char-progress" id="char-progress"></div>
+        <div class="controls">
+          <button id="btn-dont-know" class="btn-secondary">Не знаю</button>
+          <button id="btn-restart">Заново</button>
+          <button id="btn-next" disabled>Дальше</button>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 2: КАРТОЧКИ -->
+      <section id="screen-flashcards" class="screen">
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="1">汉字 → Пиньинь → RU</button>
+          <button class="mode-btn" data-mode="2">RU → 汉字 → Пиньинь</button>
+        </div>
+
+        <div class="flashcard" id="flashcard">
+          <div class="fc-main" id="fc-main">Нажми, чтобы начать</div>
+          <div class="fc-sub" id="fc-sub"></div>
+        </div>
+
+        <div class="flashcard-details hidden" id="fc-details">
+          <div class="detail-block">
+            <div class="detail-label">Значение и употребление</div>
+            <div class="detail-text" id="fc-usage"></div>
+          </div>
+          <div class="detail-block">
+            <div class="detail-label">Примеры</div>
+            <div class="detail-text examples" id="fc-examples"></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="btn-fc-dont-know" class="btn-secondary">Не знаю</button>
+          <button id="btn-fc-know">Знаю</button>
+          <button id="btn-fc-next" class="btn-primary" disabled>Дальше</button>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: МОИ СЛОВА + СИНХРОНИЗАЦИЯ -->
+      <section id="screen-words" class="screen">
+                <div class="sync-panel">
+          <h2 class="section-title">Синхронизация (телефон ↔ ПК)</h2>
+          <p class="hint" style="text-align:left; margin:0 0 8px;">
+            Работает через <strong>GitHub Gist</strong> без VPN. Вставь ID гиста и GitHub-токен одинаково на всех устройствах.
+          </p>
+          <div class="sync-row">
+            <input type="text" id="sync-bin-id" placeholder="Gist ID (например, a1b2c3... )">
+            <input type="password" id="sync-api-key" placeholder="GitHub Token (ghp_... или github_pat_...)">
+          </div>
+          <div class="sync-actions">
+            <button id="btn-sync-now" class="btn-primary small">Синхронизировать</button>
+            <button id="btn-save-keys" class="tool-btn">Сохранить ключи</button>
+            <button id="btn-export-json" class="tool-btn">Экспорт JSON</button>
+            <label class="tool-btn file-label">
+              Импорт JSON
+              <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+            </label>
+          </div>
+          <div class="sync-status" id="sync-status"></div>
+        </div>
+
+        <h2 class="section-title" style="margin-top: 20px;">Добавить слово / правило</h2>
+        <form id="add-word-form" class="word-form">
+          <label>Тема (папка)
+            <input type="text" id="input-topic" list="topics-list" placeholder="Например: L1-9 Который сейчас час" required>
+            <datalist id="topics-list"></datalist>
+          </label>
+          <label>Иероглиф / выражение
+            <input type="text" id="input-hanzi" placeholder="Например: 现在 или 名词谓语句" required>
+          </label>
+          <label>Пиньинь
+            <input type="text" id="input-pinyin" placeholder="xiànzài / míngcí wèiyǔ jù" required>
+          </label>
+          <label>Перевод на русский
+            <input type="text" id="input-ru" placeholder="сейчас" required>
+          </label>
+          <label>Значение и случаи употребления
+            <textarea id="input-usage" rows="2" placeholder="Грамматика, оттенки смысла..."></textarea>
+          </label>
+          <label>Примеры предложений
+            <textarea id="input-examples" rows="3" placeholder="现在几点了？(Xiànzài jǐ diǎn le?) — Который сейчас час?"></textarea>
+          </label>
+          <button type="submit" class="btn-primary">Сохранить слово</button>
+        </form>
+
+        <h2 class="section-title" style="margin-top: 24px;">Мои списки</h2>
+        <div id="words-list" class="words-list"></div>
+      </section>
+
+      <!-- ЭКРАН 4: ПРОГРЕСС / РЕЙТИНГ -->
+      <section id="screen-progress" class="screen">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-num" id="stat-total">0</div>
+            <div class="stat-label">Всего слов</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-due">0</div>
+            <div class="stat-label">К повторению</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stat-mastered">0</div>
+            <div class="stat-label">Освоено</div>
+          </div>
+        </div>
+
+        <h2 class="section-title">Рейтинг изученности</h2>
+        <p class="hint" style="text-align:left; margin-top:0;">
+          Сверху — слова, которые требуют больше внимания. Уровень растёт от ответов «Знаю» и правильного письма, а ошибки и «Не знаю» снижают его.
+        </p>
+        <div id="progress-list" class="progress-list"></div>
+      </section>
+
+      <!-- ЭКРАН 5: ЗАМЕТКИ -->
+      <section id="screen-notes" class="screen">
+        <div class="notes-toolbar">
+          <button id="tool-pen" class="tool-btn active">Ручка</button>
+          <button id="tool-eraser" class="tool-btn">Ластик</button>
+          <button id="tool-clear" class="tool-btn">Очистить</button>
+          <button id="tool-save" class="btn-primary small">Сохранить</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="notes-canvas"></canvas>
+        </div>
+
+        <p class="hint">Рисуй стилусом или пальцем. Заметки сохраняются в памяти устройства.</p>
+
+        <div id="saved-notes" class="saved-notes"></div>
+      </section>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>

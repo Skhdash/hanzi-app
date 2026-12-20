@@ -339,7 +339,7 @@ const defaultWords = [
   }
 ];
 
-function normalizeWord(w, idx) {
+function normalizeWord(w, idx, isSeed = false) {
   const now = Date.now();
   return {
     id: w.id || 'w_' + now + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
@@ -357,8 +357,31 @@ function normalizeWord(w, idx) {
     correctCount: typeof w.correctCount === 'number' ? w.correctCount : 0,
     wrongCount: typeof w.wrongCount === 'number' ? w.wrongCount : 0,
     lastReviewed: typeof w.lastReviewed === 'number' ? w.lastReviewed : 0,
-    updatedAt: typeof w.updatedAt === 'number' ? w.updatedAt : now
+    updatedAt: typeof w.updatedAt === 'number' ? w.updatedAt : (isSeed ? 0 : now)
   };
+}
+
+function wordKey(w) {
+  return ((w.hanzi || '').trim().toLowerCase() + '|' + (w.pinyin || '').trim().toLowerCase());
+}
+
+function dedupeWordList(list) {
+  const map = new Map();
+  list.forEach((raw, idx) => {
+    const w = normalizeWord(raw, idx);
+    const k = wordKey(w);
+    if (!map.has(k)) {
+      map.set(k, w);
+    } else {
+      const prev = map.get(k);
+      const prevScore = (prev.reps || 0) * 1000 + (prev.mastery || 0);
+      const curScore = (w.reps || 0) * 1000 + (w.mastery || 0);
+      if (curScore > prevScore || (curScore === prevScore && (w.updatedAt || 0) > (prev.updatedAt || 0))) {
+        map.set(k, w);
+      }
+    }
+  });
+  return Array.from(map.values());
 }
 
 function loadWords() {
@@ -368,10 +391,27 @@ function loadWords() {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed)) {
-        list = parsed.map(normalizeWord);
+        list = dedupeWordList(parsed);
       }
     }
   } catch (e) {}
+
+  if (list.length === 0) {
+    list = dedupeWordList(defaultWords.map((w, i) => normalizeWord(w, i, true)));
+  } else if (!localStorage.getItem(SEED_KEY)) {
+    const existingKeys = new Set(list.map(wordKey));
+    defaultWords.forEach((dw, i) => {
+      const key = wordKey(dw);
+      if (!existingKeys.has(key)) {
+        list.push(normalizeWord(dw, list.length + i, true));
+        existingKeys.add(key);
+      }
+    });
+    list = dedupeWordList(list);
+    localStorage.setItem(SEED_KEY, '1');
+  }
+  return list;
+}
 
   if (list.length === 0) {
     list = defaultWords.map(normalizeWord);
@@ -428,25 +468,7 @@ function setSyncStatus(text, cls = '') {
 }
 
 function mergeWordLists(localList, cloudList) {
-  const map = new Map();
-  const keyOf = w => w.id || ((w.hanzi || '') + '|' + (w.pinyin || '') + '|' + (w.topic || '')).toLowerCase();
-
-  localList.forEach(w => map.set(keyOf(w), w));
-  cloudList.forEach(raw => {
-    const cw = normalizeWord(raw, map.size);
-    const k = keyOf(cw);
-    if (!map.has(k)) {
-      map.set(k, cw);
-    } else {
-      const lw = map.get(k);
-      const lTime = lw.updatedAt || lw.lastReviewed || 0;
-      const cTime = cw.updatedAt || cw.lastReviewed || 0;
-      if (cTime > lTime) {
-        map.set(k, cw);
-      }
-    }
-  });
-  return Array.from(map.values());
+  return dedupeWordList([...localList, ...cloudList]);
 }
 
 async function cloudPushNow() {

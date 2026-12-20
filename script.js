@@ -1,55 +1,23 @@
-// ================== БЕЗОПАСНОЕ ХРАНИЛИЩЕ ==================
-function safeStorageGet(key) {
-  try { return localStorage.getItem(key); } catch (e) { return null; }
-}
-function safeStorageSet(key, val) {
-  try { localStorage.setItem(key, val); } catch (e) {}
-}
+// ================== ХРАНИЛИЩЕ ==================
+function safeStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
 const STORAGE_KEY = 'hanzi_app_words_v1';
 const NOTES_KEY = 'hanzi_app_notes_v2';
 const SYNC_KEY = 'hanzi_app_sync_v1';
 const SEED_KEY = 'hanzi_app_seed_v2';
 const THEME_KEY = 'hanzi_app_theme';
-const FONT_KEY = 'hanzi_app_font';
-const WRITE_SIZE_KEY = 'hanzi_app_write_size';
 const OUTLINE_KEY = 'hanzi_app_outline';
-const DAY_MS = 24 * 60 * 60 * 1000;
+const COLLAPSED_KEY = 'hanzi_app_collapsed_topics';
+const STORIES_KEY = 'hanzi_app_stories_v1';
+const DAY_MS = 86400000;
 const GIST_FILENAME = 'hanzi-words.json';
 
 const defaultWords = [
-  {
-    topic: "Приветствия",
-    hanzi: "你好",
-    pinyin: "nǐ hǎo",
-    ru: "привет",
-    usage: "Стандартное приветствие (HSK1). 你 — ты, 好 — хороший.",
-    examples: "你好！(nǐ hǎo) — Привет!\n你好吗？(nǐ hǎo ma?) — Как дела?"
-  },
-  {
-    topic: "Еда и напитки",
-    hanzi: "吃",
-    pinyin: "chī",
-    ru: "есть, кушать",
-    usage: "Глагол (HSK1). Используется для обозначения приёма пищи.",
-    examples: "吃饭 (chī fàn) — есть еду / обедать\n我想吃面 (wǒ xiǎng chī miàn) — Я хочу поесть лапшу."
-  },
-  {
-    topic: "Еда и напитки",
-    hanzi: "水",
-    pinyin: "shuǐ",
-    ru: "вода",
-    usage: "Существительное (HSK1). Обычно с классификатором 杯 (bēi) — стакан.",
-    examples: "一杯水 (yì bēi shuǐ) — один стакан воды\n喝水 (hē shuǐ) — пить воду."
-  },
-  {
-    topic: "Грамматика",
-    hanzi: "的",
-    pinyin: "de",
-    ru: "частица принадлежности / определения",
-    usage: "Ставится после определения перед существительным: чей-то, какой-то.",
-    examples: "我的书 (wǒ de shū) — моя книга\n红色的苹果 (hóngsè de píngguǒ) — красное яблоко."
-  }
+  { topic: "Приветствия", hanzi: "你好", pinyin: "nǐ hǎo", ru: "привет", usage: "Приветствие (HSK1).", examples: "你好！— Привет!" },
+  { topic: "Еда и напитки", hanzi: "吃", pinyin: "chī", ru: "есть, кушать", usage: "Глагол (HSK1).", examples: "吃饭 — есть еду." },
+  { topic: "Еда и напитки", hanzi: "水", pinyin: "shuǐ", ru: "вода", usage: "Сущ. (HSK1).", examples: "喝水 — пить воду." },
+  { topic: "Грамматика", hanzi: "的", pinyin: "de", ru: "частица определения", usage: "Принадлежность.", examples: "我的书 — моя книга." }
 ];
 
 function normalizeWord(w, idx, isSeed = false) {
@@ -75,24 +43,19 @@ function normalizeWord(w, idx, isSeed = false) {
   };
 }
 
-function wordKey(w) {
-  return ((w.hanzi || '').trim().toLowerCase() + '|' + (w.pinyin || '').trim().toLowerCase());
-}
+function wordKey(w) { return ((w.hanzi || '').trim().toLowerCase() + '|' + (w.pinyin || '').trim().toLowerCase()); }
 
 function dedupeWordList(list) {
   const map = new Map();
   list.forEach((raw, idx) => {
     const w = normalizeWord(raw, idx);
     const k = wordKey(w);
-    if (!map.has(k)) {
-      map.set(k, w);
-    } else {
+    if (!map.has(k)) map.set(k, w);
+    else {
       const prev = map.get(k);
-      const prevScore = (prev.reps || 0) * 1000 + (prev.mastery || 0);
-      const curScore = (w.reps || 0) * 1000 + (w.mastery || 0);
-      if (curScore > prevScore || (curScore === prevScore && (w.updatedAt || 0) > (prev.updatedAt || 0))) {
-        map.set(k, w);
-      }
+      const prevS = (prev.reps || 0) * 1000 + (prev.mastery || 0);
+      const curS = (w.reps || 0) * 1000 + (w.mastery || 0);
+      if (curS > prevS || (curS === prevS && (w.updatedAt || 0) > (prev.updatedAt || 0))) map.set(k, w);
     }
   });
   return Array.from(map.values());
@@ -107,17 +70,12 @@ function loadWords() {
       if (Array.isArray(parsed)) list = dedupeWordList(parsed);
     }
   } catch (e) {}
-
-  if (list.length === 0) {
-    list = dedupeWordList(defaultWords.map((w, i) => normalizeWord(w, i, true)));
-  } else if (!safeStorageGet(SEED_KEY)) {
-    const existingKeys = new Set(list.map(wordKey));
+  if (list.length === 0) list = dedupeWordList(defaultWords.map((w, i) => normalizeWord(w, i, true)));
+  else if (!safeStorageGet(SEED_KEY)) {
+    const keys = new Set(list.map(wordKey));
     defaultWords.forEach((dw, i) => {
-      const key = wordKey(dw);
-      if (!existingKeys.has(key)) {
-        list.push(normalizeWord(dw, list.length + i, true));
-        existingKeys.add(key);
-      }
+      const k = wordKey(dw);
+      if (!keys.has(k)) { list.push(normalizeWord(dw, list.length + i, true)); keys.add(k); }
     });
     list = dedupeWordList(list);
     safeStorageSet(SEED_KEY, '1');
@@ -126,40 +84,61 @@ function loadWords() {
 }
 
 let words = loadWords();
-
 function saveWords(skipCloudPush = false) {
   safeStorageSet(STORAGE_KEY, JSON.stringify(words));
-  if (!skipCloudPush && typeof scheduleCloudPush === 'function') {
-    scheduleCloudPush();
-  }
+  if (!skipCloudPush) scheduleCloudPush();
 }
-
 saveWords(true);
 
-// ================== ТЕМЫ, ШРИФТ, РАЗМЕРЫ ==================
+// ================== УТИЛИТЫ ==================
 function getCssVar(name, fallback) {
+  try { return getComputedStyle(document.body).getPropertyValue(name).trim() || fallback; } catch (e) { return fallback; }
+}
+function extractHanzi(str) { return [...(str || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch)); }
+function autoPinyin(text) {
+  if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    try { return pinyinPro.pinyin(text, { toneType: 'symbol', type: 'string' }) || ''; } catch (e) {}
+  }
+  return '';
+}
+function convertNumberedPinyin(str) {
+  const tm = { a:['ā','á','ǎ','à'], e:['ē','é','ě','è'], i:['ī','í','ǐ','ì'], o:['ō','ó','ǒ','ò'], u:['ū','ú','ǔ','ù'], 'ü':['ǖ','ǘ','ǚ','ǜ'] };
+  const um = { A:['Ā','Á','Ǎ','À'], E:['Ē','É','Ě','È'], I:['Ī','Í','Ǐ','Ì'], O:['Ō','Ó','Ǒ','Ò'], U:['Ū','Ú','Ǔ','Ù'], 'Ü':['Ǖ','Ǘ','Ǚ','Ǜ'] };
+  return (str || '').replace(/([a-zA-ZüÜvV]+)([0-5])/g, (m, letters, digit) => {
+    const tone = Number(digit);
+    let word = letters.replace(/v/g, 'ü').replace(/V/g, 'Ü');
+    if (!tone || tone === 5) return word;
+    let idx = -1;
+    const l = word.toLowerCase();
+    if (l.includes('a')) idx = l.indexOf('a');
+    else if (l.includes('e')) idx = l.indexOf('e');
+    else if (l.includes('ou')) idx = l.indexOf('o');
+    else { for (let i = l.length - 1; i >= 0; i--) if ('aeiouü'.includes(l[i])) { idx = i; break; } }
+    if (idx === -1) return word;
+    const ch = word[idx];
+    const mp = ch === ch.toUpperCase() ? um : tm;
+    const rep = (mp[ch] || mp[ch.toLowerCase()])[tone - 1];
+    return rep ? word.slice(0, idx) + rep + word.slice(idx + 1) : word;
+  });
+}
+function playHanziAudio(text) {
+  if (!text || !('speechSynthesis' in window)) return;
   try {
-    const v = getComputedStyle(document.body).getPropertyValue(name).trim();
-    return v || fallback;
-  } catch (e) { return fallback; }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
 }
 
+// ================== ТЕМА И КОНТУР ==================
 function applyTheme(theme) {
   document.body.setAttribute('data-theme', theme);
   safeStorageSet(THEME_KEY, theme);
   const sel = document.getElementById('theme-select');
   if (sel) sel.value = theme;
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', getCssVar('--beige-mid', '#ede4d3'));
 }
-
-function applyFontSize(mode) {
-  document.body.setAttribute('data-font', mode);
-  safeStorageSet(FONT_KEY, mode);
-  const sel = document.getElementById('font-size-select');
-  if (sel) sel.value = mode;
-}
-
 const themeSelect = document.getElementById('theme-select');
 if (themeSelect) {
   themeSelect.value = safeStorageGet(THEME_KEY) || 'beige';
@@ -169,110 +148,156 @@ if (themeSelect) {
     if (typeof fcMode !== 'undefined' && fcMode === 3) renderFlashcardWriting();
   });
 }
+function getOutlineMode() { return safeStorageGet(OUTLINE_KEY) === '1'; }
 
-const fontSizeSelect = document.getElementById('font-size-select');
-if (fontSizeSelect) {
-  fontSizeSelect.value = safeStorageGet(FONT_KEY) || 'md';
-  applyFontSize(fontSizeSelect.value);
-  fontSizeSelect.addEventListener('change', () => applyFontSize(fontSizeSelect.value));
-}
-
-function getWritingSize() {
-  const v = Number(safeStorageGet(WRITE_SIZE_KEY) || 240);
-  return [180, 220, 240, 280, 310].includes(v) ? v : 240;
-}
-
-function getOutlineMode() {
-  return safeStorageGet(OUTLINE_KEY) === '1';
-}
-
-// ================== ОЗВУЧКА ==================
-function playHanziAudio(text) {
-  if (!text) return;
-  if (!('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'zh-CN';
-    utter.rate = 0.85;
-    window.speechSynthesis.speak(utter);
-  } catch (e) {}
-}
-
-// ================== ПОМОЩНИКИ ФИЛЬТРОВ И СОРТИРОВКИ ==================
+// ================== ФИЛЬТРЫ ==================
 function getSortedTopics(list = words) {
-  return [...new Set(list.map(w => w.topic || 'Без темы'))]
-    .sort((a, b) => a.localeCompare(b, 'ru'));
+  return [...new Set(list.map(w => w.topic || 'Без темы'))].sort((a, b) => a.localeCompare(b, 'ru'));
 }
-
 function getWordHsk(w) {
-  const src = (w.usage || '') + ' ' + (w.examples || '');
-  const m = src.match(/HSK\s*([1-6])\*?/i);
+  const m = ((w.usage || '') + ' ' + (w.examples || '')).match(/HSK\s*([1-6])\*?/i);
   return m ? 'HSK' + m[1] : 'none';
 }
-
 function filterWordList(list, topicVal, hskVal, extraVal) {
   return list.filter(w => {
     if (topicVal && (w.topic || 'Без темы') !== topicVal) return false;
     if (hskVal) {
       const h = getWordHsk(w);
-      if (hskVal === 'none') {
-        if (h !== 'none') return false;
-      } else if (h !== hskVal) {
-        return false;
-      }
+      if (hskVal === 'none' ? h !== 'none' : h !== hskVal) return false;
     }
     if (extraVal === 'starred' && !w.starred) return false;
     if (extraVal === 'hard' && (w.mastery || 0) >= 50) return false;
     return true;
   });
 }
-
+function updateFilterSummary() {
+  const mk = (tSel, hSel, eSel) => {
+    const t = tSel ? tSel.value : '';
+    const h = hSel ? hSel.value : '';
+    const e = eSel ? eSel.value : 'all';
+    if (!t && !h && e === 'all') return 'все слова';
+    const parts = [];
+    if (t) parts.push(t);
+    if (h) parts.push(h);
+    if (e === 'starred') parts.push('★');
+    if (e === 'hard') parts.push('<50%');
+    return parts.join(' · ');
+  };
+  const ws = document.getElementById('write-filter-summary');
+  const fs = document.getElementById('fc-filter-summary');
+  if (ws) ws.textContent = mk(
+    document.getElementById('write-topic-filter'),
+    document.getElementById('write-hsk-filter'),
+    document.getElementById('write-extra-filter')
+  );
+  if (fs) fs.textContent = mk(
+    document.getElementById('fc-topic-filter'),
+    document.getElementById('fc-hsk-filter'),
+    document.getElementById('fc-extra-filter')
+  );
+}
 function updateDailyStatus() {
   const now = Date.now();
-  const todayStr = new Date().toDateString();
+  const today = new Date().toDateString();
   const due = words.filter(w => w.reps === 0 || w.dueDate <= now).length;
-  const done = words.filter(w => w.lastReviewed && new Date(w.lastReviewed).toDateString() === todayStr).length;
-  const text = `К повторению сегодня: ${due} · Повторено сегодня: ${done}`;
+  const done = words.filter(w => w.lastReviewed && new Date(w.lastReviewed).toDateString() === today).length;
+  const t = `К повтору: ${due} · Повторено сегодня: ${done}`;
   const wEl = document.getElementById('write-daily-status');
   const fEl = document.getElementById('fc-daily-status');
-  if (wEl) wEl.textContent = text;
-  if (fEl) fEl.textContent = text;
+  if (wEl) wEl.textContent = t;
+  if (fEl) fEl.textContent = t;
 }
-
 function populateTopicSelects() {
   const topics = getSortedTopics();
-  const selects = [
-    document.getElementById('write-topic-filter'),
-    document.getElementById('fc-topic-filter')
-  ];
-  selects.forEach(sel => {
+  ['write-topic-filter', 'fc-topic-filter'].forEach(id => {
+    const sel = document.getElementById(id);
     if (!sel) return;
     const prev = sel.value;
     sel.innerHTML = '<option value="">Все темы / уроки</option>';
     topics.forEach(t => {
-      const opt = document.createElement('option');
-      opt.value = t;
-      opt.textContent = t;
-      sel.appendChild(opt);
+      const o = document.createElement('option');
+      o.value = t; o.textContent = t; sel.appendChild(o);
     });
-    if (topics.includes(prev)) sel.value = prev;
-    else sel.value = '';
+    sel.value = topics.includes(prev) ? prev : '';
   });
+
+  // Чекбоксы тем в генераторе текста
+  const box = document.getElementById('ai-topics-checkboxes');
+  if (box) {
+    const checked = new Set(Array.from(box.querySelectorAll('input:checked')).map(i => i.value));
+    box.innerHTML = '';
+    topics.forEach(t => {
+      const label = document.createElement('label');
+      label.className = 'ai-topic-chip';
+      label.innerHTML = `<input type="checkbox" value="${t}" ${checked.has(t) ? 'checked' : ''}><span>${t}</span>`;
+      box.appendChild(label);
+    });
+  }
+  updateFilterSummary();
+}
+function cycleTopicFilter(sel, delta) {
+  if (!sel) return;
+  const vals = Array.from(sel.options).map(o => o.value);
+  if (!vals.length) return;
+  let i = vals.indexOf(sel.value);
+  i = (i + delta + vals.length) % vals.length;
+  sel.value = vals[i];
+  sel.dispatchEvent(new Event('change'));
 }
 
-function cycleTopicFilter(selectEl, delta) {
-  if (!selectEl) return;
-  const values = Array.from(selectEl.options).map(o => o.value);
-  if (!values.length) return;
-  let idx = values.indexOf(selectEl.value);
-  if (idx === -1) idx = 0;
-  idx = (idx + delta + values.length) % values.length;
-  selectEl.value = values[idx];
-  selectEl.dispatchEvent(new Event('change'));
+// ================== SRS ==================
+function recordReview(word, knewIt, opts = {}) {
+  const now = Date.now();
+  word.lastReviewed = now;
+  word.updatedAt = now;
+  word.reps = (word.reps || 0) + 1;
+  const mistakes = opts.mistakes || 0;
+  if (knewIt) {
+    word.correctCount = (word.correctCount || 0) + 1;
+    if (!word.interval) word.interval = 1;
+    else if (word.interval === 1) word.interval = 3;
+    else word.interval = Math.min(180, Math.max(1, Math.round(word.interval * (word.ease || 2.3))));
+    word.ease = Math.min(3.0, (word.ease || 2.3) + 0.05);
+    const gain = Math.max(5, (opts.isWriting ? 20 : 25) - mistakes * 3);
+    word.mastery = Math.min(100, (word.mastery || 0) + gain);
+    word.dueDate = now + word.interval * DAY_MS;
+  } else {
+    word.wrongCount = (word.wrongCount || 0) + 1;
+    word.interval = 0;
+    word.ease = Math.max(1.3, (word.ease || 2.3) - 0.2);
+    word.mastery = Math.max(0, (word.mastery || 0) - 15);
+    word.dueDate = now;
+  }
+  saveWords();
+  try { renderProgressList(); } catch (e) {}
+  updateDailyStatus();
+}
+function pickNextWordObject(list, curId = null) {
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const now = Date.now();
+  const cand = list.filter(w => w.id !== curId);
+  const poolC = cand.length ? cand : list;
+  const due = poolC.filter(w => w.reps === 0 || w.dueDate <= now);
+  const pool = due.length ? due : poolC;
+  pool.sort((a, b) => {
+    const score = w => Math.max(0, now - (w.dueDate || 0)) / DAY_MS * 10 + (100 - (w.mastery || 0)) * 0.5 + (w.wrongCount || 0) * 12 + (w.reps === 0 ? 30 : 0);
+    return score(b) - score(a);
+  });
+  return pool[0];
+}
+function getMasteryLabel(m) {
+  if (m >= 85) return 'Освоено'; if (m >= 60) return 'Хорошо знаю'; if (m >= 30) return 'Учу'; if (m > 0) return 'Начало'; return 'Новое';
+}
+function formatDueDate(w) {
+  if (!w.reps) return 'Новое';
+  const now = Date.now();
+  if (w.dueDate <= now) return 'Пора повторить';
+  const d = Math.ceil((w.dueDate - now) / DAY_MS);
+  return d <= 1 ? 'Повтор через <1 дн.' : 'Повтор через ' + d + ' дн.';
 }
 
-// ================== КАРТОЧКА СЛОВА (МОДАЛКА) ==================
+// ================== МОДАЛКА СЛОВА ==================
 const wordCardModal = document.getElementById('word-card-modal');
 const wcClose = document.getElementById('wc-close');
 const wcTopic = document.getElementById('wc-topic');
@@ -287,83 +312,55 @@ const wcWritingSection = document.getElementById('wc-writing-section');
 const wcWritingPreview = document.getElementById('wc-writing-preview');
 const wcReplayWriting = document.getElementById('wc-replay-writing');
 
-let activeModalWord = null;
 let previewWriters = [];
-let previewAnimTimer = null;
+let previewTimer = null;
 
-function animatePreviewSequence(writers, index = 0) {
-  if (!writers || index >= writers.length) return;
-  const w = writers[index];
-  if (!w) return;
+function animatePreviewSeq(writers, idx = 0) {
+  if (!writers || idx >= writers.length) return;
   try {
-    w.animateCharacter({
-      onComplete: () => {
-        previewAnimTimer = setTimeout(() => animatePreviewSequence(writers, index + 1), 350);
-      }
+    writers[idx].animateCharacter({
+      onComplete: () => { previewTimer = setTimeout(() => animatePreviewSeq(writers, idx + 1), 300); }
     });
   } catch (e) {}
 }
-
 function renderWordCardWriting(hanziText) {
   if (!wcWritingSection || !wcWritingPreview) return;
-  clearTimeout(previewAnimTimer);
+  clearTimeout(previewTimer);
   previewWriters = [];
   wcWritingPreview.innerHTML = '';
-
-  const chars = [...(hanziText || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch));
-  if (chars.length === 0 || typeof HanziWriter === 'undefined') {
-    wcWritingSection.classList.add('hidden');
-    return;
-  }
-
+  const chars = extractHanzi(hanziText);
+  if (!chars.length || typeof HanziWriter === 'undefined') { wcWritingSection.classList.add('hidden'); return; }
   wcWritingSection.classList.remove('hidden');
-  const strokeColor = getCssVar('--hw-stroke', '#4a3f33');
-  const outlineColor = getCssVar('--hw-outline', '#d4c5a9');
-  const highlightColor = getCssVar('--hw-draw', '#8a7a63');
-
+  const sc = getCssVar('--hw-stroke', '#4a3f33');
+  const oc = getCssVar('--hw-outline', '#d4c5a9');
+  const hc = getCssVar('--hw-draw', '#8a7a63');
   chars.forEach(ch => {
     const box = document.createElement('div');
     box.className = 'wc-char-box';
     wcWritingPreview.appendChild(box);
-
-    const writer = HanziWriter.create(box, ch, {
-      width: 90,
-      height: 90,
-      padding: 4,
-      showCharacter: false,
-      showOutline: true,
-      strokeColor,
-      outlineColor,
-      highlightColor,
-      strokeAnimationSpeed: 1,
-      delayBetweenStrokes: 250
-    });
-    previewWriters.push(writer);
+    previewWriters.push(HanziWriter.create(box, ch, {
+      width: 88, height: 88, padding: 4, showCharacter: false, showOutline: true,
+      strokeColor: sc, outlineColor: oc, highlightColor: hc, strokeAnimationSpeed: 1, delayBetweenStrokes: 250
+    }));
   });
-
-  animatePreviewSequence(previewWriters, 0);
+  animatePreviewSeq(previewWriters, 0);
 }
-
 if (wcReplayWriting) {
   wcReplayWriting.addEventListener('click', () => {
     if (!previewWriters.length) return;
-    clearTimeout(previewAnimTimer);
+    clearTimeout(previewTimer);
     previewWriters.forEach(w => { try { w.cancelCharacterAnimation(); } catch (e) {} });
-    animatePreviewSequence(previewWriters, 0);
+    animatePreviewSeq(previewWriters, 0);
   });
 }
-
 function openWordCard(word) {
   if (!word || !wordCardModal) return;
-  activeModalWord = word;
-
   if (wcTopic) wcTopic.textContent = word.topic || 'Без темы';
   if (wcHanzi) wcHanzi.textContent = word.hanzi || '';
   if (wcPinyin) wcPinyin.textContent = word.pinyin || '';
   if (wcRu) wcRu.textContent = word.ru || '';
   if (wcUsage) wcUsage.textContent = word.usage || '—';
   if (wcExamples) wcExamples.textContent = word.examples || '—';
-
   if (wcStar) {
     wcStar.textContent = word.starred ? '★' : '☆';
     wcStar.classList.toggle('active', !!word.starred);
@@ -373,133 +370,48 @@ function openWordCard(word) {
       word.updatedAt = Date.now();
       wcStar.textContent = word.starred ? '★' : '☆';
       wcStar.classList.toggle('active', !!word.starred);
-      saveWords();
-      renderWordsList();
-      loadWritingWord();
-      showFlashcard();
+      saveWords(); renderWordsList(); loadWritingWord(); showFlashcard();
     };
   }
-
-  if (wcAudio) {
-    wcAudio.onclick = (e) => {
-      e.stopPropagation();
-      playHanziAudio(word.hanzi);
-    };
-  }
-
+  if (wcAudio) wcAudio.onclick = (e) => { e.stopPropagation(); playHanziAudio(word.hanzi); };
   wordCardModal.classList.remove('hidden');
   playHanziAudio(word.hanzi);
   renderWordCardWriting(word.hanzi);
 }
-
-function closeWordCard() {
-  clearTimeout(previewAnimTimer);
-  if (wordCardModal) wordCardModal.classList.add('hidden');
-  activeModalWord = null;
-}
-
+function closeWordCard() { clearTimeout(previewTimer); wordCardModal && wordCardModal.classList.add('hidden'); }
 if (wcClose) wcClose.addEventListener('click', closeWordCard);
-if (wordCardModal) {
-  wordCardModal.addEventListener('click', e => {
-    if (e.target === wordCardModal) closeWordCard();
-  });
+if (wordCardModal) wordCardModal.addEventListener('click', e => { if (e.target === wordCardModal) closeWordCard(); });
+
+// Мини-попап для слов не из словаря
+const aiWordPopup = document.getElementById('ai-word-popup');
+const aiPopupClose = document.getElementById('ai-popup-close');
+const aiPopupHanzi = document.getElementById('ai-popup-hanzi');
+const aiPopupPinyin = document.getElementById('ai-popup-pinyin');
+const aiPopupRu = document.getElementById('ai-popup-ru');
+if (aiPopupClose) aiPopupClose.addEventListener('click', () => aiWordPopup && aiWordPopup.classList.add('hidden'));
+if (aiWordPopup) aiWordPopup.addEventListener('click', e => { if (e.target === aiWordPopup) aiWordPopup.classList.add('hidden'); });
+function openUnknownWordPopup(char) {
+  if (!aiWordPopup) return;
+  if (aiPopupHanzi) aiPopupHanzi.textContent = char;
+  if (aiPopupPinyin) aiPopupPinyin.textContent = autoPinyin(char);
+  if (aiPopupRu) aiPopupRu.textContent = 'Нет в твоих словах (можно добавить во вкладке «Слова»)';
+  aiWordPopup.classList.remove('hidden');
 }
 
-// ================== SRS ==================
-function recordReview(word, knewIt, opts = {}) {
-  const now = Date.now();
-  word.lastReviewed = now;
-  word.updatedAt = now;
-  word.reps = (word.reps || 0) + 1;
-  const mistakes = opts.mistakes || 0;
-
-  if (knewIt) {
-    word.correctCount = (word.correctCount || 0) + 1;
-    if (!word.interval) word.interval = 1;
-    else if (word.interval === 1) word.interval = 3;
-    else word.interval = Math.min(180, Math.max(1, Math.round(word.interval * (word.ease || 2.3))));
-
-    word.ease = Math.min(3.0, (word.ease || 2.3) + 0.05);
-    const baseGain = opts.isWriting ? 20 : 25;
-    const gain = Math.max(5, baseGain - mistakes * 3);
-    word.mastery = Math.min(100, (word.mastery || 0) + gain);
-    word.dueDate = now + word.interval * DAY_MS;
-  } else {
-    word.wrongCount = (word.wrongCount || 0) + 1;
-    word.interval = 0;
-    word.ease = Math.max(1.3, (word.ease || 2.3) - 0.2);
-    word.mastery = Math.max(0, (word.mastery || 0) - 15);
-    word.dueDate = now;
-  }
-
-  saveWords();
-  try { renderProgressList(); } catch (e) {}
-  updateDailyStatus();
-}
-
-function pickNextWordObject(list, currentWordId = null) {
-  if (!list.length) return null;
-  if (list.length === 1) return list[0];
-
-  const now = Date.now();
-  const candidates = list.filter(w => !currentWordId || w.id !== currentWordId);
-  const poolCandidates = candidates.length ? candidates : list;
-
-  const due = poolCandidates.filter(w => w.reps === 0 || w.dueDate <= now);
-  const pool = due.length ? due : poolCandidates;
-
-  pool.sort((a, b) => {
-    const aOver = Math.max(0, now - (a.dueDate || 0)) / DAY_MS;
-    const bOver = Math.max(0, now - (b.dueDate || 0)) / DAY_MS;
-    const aNew = a.reps === 0 ? 1 : 0;
-    const bNew = b.reps === 0 ? 1 : 0;
-
-    const aScore = aOver * 10 + (100 - (a.mastery || 0)) * 0.5 + (a.wrongCount || 0) * 12 + aNew * 30;
-    const bScore = bOver * 10 + (100 - (b.mastery || 0)) * 0.5 + (b.wrongCount || 0) * 12 + bNew * 30;
-
-    if (bScore !== aScore) return bScore - aScore;
-    return (a.dueDate || 0) - (b.dueDate || 0);
-  });
-
-  return pool[0];
-}
-
-function getMasteryLabel(m) {
-  if (m >= 85) return 'Освоено';
-  if (m >= 60) return 'Хорошо знаю';
-  if (m >= 30) return 'Учу';
-  if (m > 0) return 'Начало';
-  return 'Новое';
-}
-
-function formatDueDate(w) {
-  if (!w.reps) return 'Новое';
-  const now = Date.now();
-  if (w.dueDate <= now) return 'Пора повторить';
-  const diffDays = Math.ceil((w.dueDate - now) / DAY_MS);
-  if (diffDays <= 1) return 'Повтор через <1 дн.';
-  return 'Повтор через ' + diffDays + ' дн.';
-}
-
-// ================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ==================
+// ================== ВКЛАДКИ ==================
 document.querySelectorAll('.menu-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
     btn.classList.add('active');
-    const targetScreen = document.getElementById('screen-' + btn.dataset.screen);
-    if (targetScreen) targetScreen.classList.add('active');
-
-    if (btn.dataset.screen === 'progress') {
-      try { renderProgressList(); } catch (e) {}
-    }
-    if (btn.dataset.screen === 'notes') {
-      requestAnimationFrame(() => { try { resizeCanvas(); } catch (e) {} });
-    }
+    const t = document.getElementById('screen-' + btn.dataset.screen);
+    if (t) t.classList.add('active');
+    if (btn.dataset.screen === 'progress') renderProgressList();
+    if (btn.dataset.screen === 'notes') requestAnimationFrame(() => { try { resizeCanvas(); } catch (e) {} });
   });
 });
 
-// ================== СИНХРОНИЗАЦИЯ ЧЕРЕЗ GITHUB GIST ==================
+// ================== СИНХРОНИЗАЦИЯ GIST ==================
 const syncBinInput = document.getElementById('sync-bin-id');
 const syncKeyInput = document.getElementById('sync-api-key');
 const syncStatusEl = document.getElementById('sync-status');
@@ -512,100 +424,59 @@ function loadSyncConfig() {
     if (cfg.apiKey && syncKeyInput) syncKeyInput.value = cfg.apiKey;
   } catch (e) {}
 }
-
 function getSyncConfig() {
-  return {
-    binId: syncBinInput ? syncBinInput.value.trim() : '',
-    apiKey: syncKeyInput ? syncKeyInput.value.trim() : ''
-  };
+  return { binId: syncBinInput ? syncBinInput.value.trim() : '', apiKey: syncKeyInput ? syncKeyInput.value.trim() : '' };
 }
-
 function setSyncStatus(text, cls = '') {
   if (!syncStatusEl) return;
   syncStatusEl.textContent = text;
   syncStatusEl.className = 'sync-status ' + cls;
 }
-
-function mergeWordLists(localList, cloudList) {
-  return dedupeWordList([...localList, ...cloudList]);
-}
-
+function mergeWordLists(localList, cloudList) { return dedupeWordList([...localList, ...cloudList]); }
 async function cloudPushNow() {
   const { binId, apiKey } = getSyncConfig();
   if (!binId || !apiKey) return;
   try {
     await fetch(`https://api.github.com/gists/${binId}`, {
       method: 'PATCH',
-      headers: {
-        'Authorization': 'Bearer ' + apiKey,
-        'Accept': 'application/vnd.github+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        files: {
-          [GIST_FILENAME]: {
-            content: JSON.stringify({ words }, null, 2)
-          }
-        }
-      })
+      headers: { 'Authorization': 'Bearer ' + apiKey, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ files: { [GIST_FILENAME]: { content: JSON.stringify({ words }, null, 2) } } })
     });
   } catch (e) {}
 }
-
 function scheduleCloudPush() {
   const { binId, apiKey } = getSyncConfig();
   if (!binId || !apiKey) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(() => { cloudPushNow(); }, 1500);
+  cloudPushTimer = setTimeout(cloudPushNow, 1500);
 }
-
 async function syncCloudNow() {
   const { binId, apiKey } = getSyncConfig();
-  if (!binId || !apiKey) {
-    setSyncStatus('Введи Gist ID и GitHub Token', 'err');
-    return;
-  }
+  if (!binId || !apiKey) { setSyncStatus('Введи Gist ID и GitHub Token', 'err'); return; }
   safeStorageSet(SYNC_KEY, JSON.stringify({ binId, apiKey }));
   setSyncStatus('Синхронизация...');
-
   try {
     const res = await fetch(`https://api.github.com/gists/${binId}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': 'Bearer ' + apiKey,
-        'Accept': 'application/vnd.github+json'
-      }
+      headers: { 'Authorization': 'Bearer ' + apiKey, 'Accept': 'application/vnd.github+json' }
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-
     const data = await res.json();
     const file = data.files && (data.files[GIST_FILENAME] || Object.values(data.files)[0]);
-    const rawContent = file ? file.content : '';
-
     let cloudWords = [];
-    if (rawContent) {
+    if (file && file.content) {
       try {
-        const parsed = JSON.parse(rawContent);
-        cloudWords = Array.isArray(parsed) ? parsed : (parsed.words || []);
+        const p = JSON.parse(file.content);
+        cloudWords = Array.isArray(p) ? p : (p.words || []);
       } catch (e) {}
     }
-
-    if (cloudWords.length === 0) {
-      await cloudPushNow();
-      setSyncStatus(`Облако инициализировано (${words.length} слов) ✓`, 'ok');
-      return;
-    }
-
+    if (!cloudWords.length) { await cloudPushNow(); setSyncStatus(`Облако инициализировано (${words.length}) ✓`, 'ok'); return; }
     words = mergeWordLists(words, cloudWords);
     saveWords(true);
     refreshAllAfterDataChange();
     await cloudPushNow();
     setSyncStatus(`Синхронизировано ✓ (${words.length} слов)`, 'ok');
-  } catch (e) {
-    setSyncStatus('Ошибка синхронизации: проверь Gist ID, Token и интернет', 'err');
-  }
+  } catch (e) { setSyncStatus('Ошибка синхронизации: проверь Gist ID, Token и интернет', 'err'); }
 }
-
 function refreshAllAfterDataChange() {
   populateTopicSelects();
   renderWordsList();
@@ -614,204 +485,92 @@ function refreshAllAfterDataChange() {
   loadWritingWord();
   showFlashcard();
 }
-
-if (document.getElementById('btn-save-keys')) {
-  document.getElementById('btn-save-keys').addEventListener('click', () => {
-    const cfg = getSyncConfig();
-    safeStorageSet(SYNC_KEY, JSON.stringify(cfg));
-    setSyncStatus(cfg.binId && cfg.apiKey ? 'Ключи сохранены' : 'Заполни оба поля', cfg.binId && cfg.apiKey ? 'ok' : 'err');
-  });
-}
-
-if (document.getElementById('btn-sync-now')) {
-  document.getElementById('btn-sync-now').addEventListener('click', syncCloudNow);
-}
-
-if (document.getElementById('btn-export-json')) {
-  document.getElementById('btn-export-json').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ words }, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `hanzi-words-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
-}
-
-if (document.getElementById('import-json-input')) {
-  document.getElementById('import-json-input').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        const imported = Array.isArray(parsed) ? parsed : (parsed.words || []);
-        if (!Array.isArray(imported)) throw new Error();
-        words = mergeWordLists(words, imported);
-        saveWords();
-        refreshAllAfterDataChange();
-        setSyncStatus(`Импортировано ✓ (всего ${words.length} слов)`, 'ok');
-      } catch (err) {
-        setSyncStatus('Не удалось прочитать JSON-файл', 'err');
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  });
-}
-
-if (document.getElementById('btn-import-paste')) {
-  document.getElementById('btn-import-paste').addEventListener('click', () => {
-    const area = document.getElementById('json-paste-area');
-    const raw = area ? area.value.trim() : '';
-    if (!raw) {
-      setSyncStatus('Вставь JSON-текст в поле выше', 'err');
-      return;
-    }
+if (document.getElementById('btn-save-keys')) document.getElementById('btn-save-keys').addEventListener('click', () => {
+  const cfg = getSyncConfig(); safeStorageSet(SYNC_KEY, JSON.stringify(cfg));
+  setSyncStatus(cfg.binId && cfg.apiKey ? 'Ключи сохранены' : 'Заполни оба поля', cfg.binId && cfg.apiKey ? 'ok' : 'err');
+});
+if (document.getElementById('btn-sync-now')) document.getElementById('btn-sync-now').addEventListener('click', syncCloudNow);
+if (document.getElementById('btn-export-json')) document.getElementById('btn-export-json').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ words }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `hanzi-words-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+});
+if (document.getElementById('import-json-input')) document.getElementById('import-json-input').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
     try {
-      const parsed = JSON.parse(raw);
-      const imported = Array.isArray(parsed) ? parsed : (parsed.words || []);
-      if (!Array.isArray(imported) || imported.length === 0) throw new Error();
-      words = mergeWordLists(words, imported);
-      saveWords();
-      refreshAllAfterDataChange();
-      if (area) area.value = '';
-      setSyncStatus(`Импортировано ✓ (всего ${words.length} слов)`, 'ok');
-    } catch (err) {
-      setSyncStatus('Ошибка: некорректный JSON', 'err');
-    }
-  });
-}
-
-// ================== ИМПОРТ ПРОСТЫМ ТЕКСТОМ ==================
-function autoPinyin(hanziText) {
-  if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
-    try {
-      return pinyinPro.pinyin(hanziText, { toneType: 'symbol', type: 'string' }) || '';
-    } catch (e) {}
-  }
-  return '';
-}
-
+      const p = JSON.parse(r.result);
+      const imp = Array.isArray(p) ? p : (p.words || []);
+      if (!Array.isArray(imp)) throw new Error();
+      words = mergeWordLists(words, imp); saveWords(); refreshAllAfterDataChange();
+      setSyncStatus(`Импортировано ✓ (${words.length})`, 'ok');
+    } catch (err) { setSyncStatus('Ошибка чтения JSON', 'err'); }
+  };
+  r.readAsText(f); e.target.value = '';
+});
+if (document.getElementById('btn-import-paste')) document.getElementById('btn-import-paste').addEventListener('click', () => {
+  const a = document.getElementById('json-paste-area'); const raw = a ? a.value.trim() : '';
+  if (!raw) { setSyncStatus('Вставь JSON', 'err'); return; }
+  try {
+    const p = JSON.parse(raw); const imp = Array.isArray(p) ? p : (p.words || []);
+    if (!Array.isArray(imp) || !imp.length) throw new Error();
+    words = mergeWordLists(words, imp); saveWords(); refreshAllAfterDataChange();
+    if (a) a.value = ''; setSyncStatus(`Импортировано ✓ (${words.length})`, 'ok');
+  } catch (e) { setSyncStatus('Некорректный JSON', 'err'); }
+});
 function parseSimpleWordLine(line) {
-  const trimmed = line.trim();
-  if (!trimmed) return null;
-
+  const t = line.trim(); if (!t) return null;
   let parts = [];
-  if (trimmed.includes('|')) parts = trimmed.split('|').map(s => s.trim());
-  else if (trimmed.includes(';')) parts = trimmed.split(';').map(s => s.trim());
-  else if (trimmed.includes('\t')) parts = trimmed.split('\t').map(s => s.trim());
-  else if (trimmed.includes(' - ')) parts = trimmed.split(' - ').map(s => s.trim());
-  else if (trimmed.includes(' — ')) parts = trimmed.split(' — ').map(s => s.trim());
+  if (t.includes('|')) parts = t.split('|').map(s => s.trim());
+  else if (t.includes(';')) parts = t.split(';').map(s => s.trim());
+  else if (t.includes('\t')) parts = t.split('\t').map(s => s.trim());
+  else if (t.includes(' - ')) parts = t.split(' - ').map(s => s.trim());
+  else if (t.includes(' — ')) parts = t.split(' — ').map(s => s.trim());
   else {
-    const m3 = trimmed.match(/^([\u4e00-\u9fff·]+)\s+([a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜvV0-5\s']+?)\s+(.+)$/);
-    if (m3) {
-      parts = [m3[1].trim(), m3[2].trim(), m3[3].trim()];
-    } else {
-      const m2 = trimmed.match(/^([\u4e00-\u9fff·]+)\s+(.+)$/);
-      if (m2) {
-        parts = [m2[1].trim(), '', m2[2].trim()];
-      } else if (trimmed.includes(',')) {
-        parts = trimmed.split(',').map(s => s.trim());
-      }
+    const m3 = t.match(/^([\u4e00-\u9fff·]+)\s+([a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜvV0-5\s']+?)\s+(.+)$/);
+    if (m3) parts = [m3[1].trim(), m3[2].trim(), m3[3].trim()];
+    else {
+      const m2 = t.match(/^([\u4e00-\u9fff·]+)\s+(.+)$/);
+      if (m2) parts = [m2[1].trim(), '', m2[2].trim()];
+      else if (t.includes(',')) parts = t.split(',').map(s => s.trim());
     }
   }
-
   if (parts.length < 2) return null;
-
-  const hanzi = parts[0];
-  let pinyin = parts[1] || '';
-  let ru = parts[2] || parts[1] || '';
-  let usage = parts[3] || '';
-  let examples = parts.slice(4).join(' | ') || '';
-
+  const hanzi = parts[0]; let pinyin = parts[1] || ''; let ru = parts[2] || parts[1] || '';
   if (!/[\u4e00-\u9fff]/.test(hanzi)) return null;
-
-  // Если 2 колонки и вторая — русский текст без латинских pinyin-признаков
-  if (parts.length === 2 && !/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔù]/.test(pinyin)) {
-    ru = pinyin;
-    pinyin = autoPinyin(hanzi);
-  } else {
-    pinyin = convertNumberedPinyin(pinyin);
-  }
-
-  return normalizeWord({
-    hanzi,
-    pinyin: pinyin || autoPinyin(hanzi) || '—',
-    ru,
-    usage,
-    examples
-  }, words.length);
+  if (parts.length === 2 && !/[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔù]/.test(pinyin)) { ru = pinyin; pinyin = autoPinyin(hanzi); }
+  else pinyin = convertNumberedPinyin(pinyin);
+  return normalizeWord({ hanzi, pinyin: pinyin || autoPinyin(hanzi) || '—', ru, usage: parts[3] || '', examples: parts.slice(4).join(' | ') || '' }, words.length);
 }
-
-if (document.getElementById('btn-import-simple')) {
-  document.getElementById('btn-import-simple').addEventListener('click', () => {
-    const area = document.getElementById('simple-import-area');
-    const topicInput = document.getElementById('simple-import-topic');
-    const topic = topicInput && topicInput.value.trim() ? topicInput.value.trim() : 'Импорт';
-    const raw = area ? area.value : '';
-    const lines = raw.split(/\r?\n/);
-    let added = 0;
-
-    lines.forEach(line => {
-      const parsed = parseSimpleWordLine(line);
-      if (parsed) {
-        parsed.topic = topic;
-        words.push(parsed);
-        added++;
-      }
-    });
-
-    if (added === 0) {
-      setSyncStatus('Не удалось распознать строки. Пример: 现在 xiànzài сейчас', 'err');
-      return;
-    }
-
-    words = dedupeWordList(words);
-    saveWords();
-    refreshAllAfterDataChange();
-    if (area) area.value = '';
-    setSyncStatus(`Импортировано строк: ${added} ✓`, 'ok');
-  });
-}
-
+if (document.getElementById('btn-import-simple')) document.getElementById('btn-import-simple').addEventListener('click', () => {
+  const a = document.getElementById('simple-import-area');
+  const ti = document.getElementById('simple-import-topic');
+  const topic = ti && ti.value.trim() ? ti.value.trim() : 'Импорт';
+  const lines = (a ? a.value : '').split(/\r?\n/); let added = 0;
+  lines.forEach(l => { const p = parseSimpleWordLine(l); if (p) { p.topic = topic; words.push(p); added++; } });
+  if (!added) { setSyncStatus('Не распознано строк', 'err'); return; }
+  words = dedupeWordList(words); saveWords(); refreshAllAfterDataChange();
+  if (a) a.value = ''; setSyncStatus(`Импортировано строк: ${added} ✓`, 'ok');
+});
 loadSyncConfig();
 
-// ================== ВКЛАДКА "ПИСЬМО" ==================
-let currentWord = null;
-let currentCharIdx = 0;
-let currentHanziChars = [];
-let writer = null;
-let isWordCompleted = false;
-let writingWordMistakes = 0;
-let writingWordHinted = false;
-let writingWordRecorded = false;
+// ================== ПИСЬМО ==================
+let currentWord = null, currentCharIdx = 0, currentHanziChars = [], writer = null;
+let isWordCompleted = false, writingWordMistakes = 0, writingWordHinted = false, writingWordRecorded = false;
 
 const wordPrompt = document.getElementById('word-prompt');
 const pinyinReveal = document.getElementById('pinyin-reveal');
 const charProgress = document.getElementById('char-progress');
 const writingArea = document.getElementById('writing-area');
-const writingBox = document.getElementById('writing-box');
 const targetDiv = document.getElementById('character-target');
 const btnNext = document.getElementById('btn-next');
 const btnRestart = document.getElementById('btn-restart');
 const btnDontKnow = document.getElementById('btn-dont-know');
-
 const writeTopicFilter = document.getElementById('write-topic-filter');
 const writeHskFilter = document.getElementById('write-hsk-filter');
 const writeExtraFilter = document.getElementById('write-extra-filter');
 const writeOutlineToggle = document.getElementById('write-outline-toggle');
-const writingSizeSelect = document.getElementById('writing-size-select');
-
-if (writingSizeSelect) {
-  writingSizeSelect.value = String(getWritingSize());
-  writingSizeSelect.addEventListener('change', () => {
-    safeStorageSet(WRITE_SIZE_KEY, writingSizeSelect.value);
-    if (currentHanziChars.length > 0) loadCharacterInWriter();
-  });
-}
 
 if (writeOutlineToggle) {
   writeOutlineToggle.checked = getOutlineMode();
@@ -820,161 +579,82 @@ if (writeOutlineToggle) {
     if (currentHanziChars.length > 0) loadCharacterInWriter();
   });
 }
-
-if (writeTopicFilter) writeTopicFilter.addEventListener('change', loadWritingWord);
-if (writeHskFilter) writeHskFilter.addEventListener('change', loadWritingWord);
-if (writeExtraFilter) writeExtraFilter.addEventListener('change', loadWritingWord);
-
-if (document.getElementById('btn-write-prev-topic')) {
-  document.getElementById('btn-write-prev-topic').addEventListener('click', () => cycleTopicFilter(writeTopicFilter, -1));
-}
-if (document.getElementById('btn-write-next-topic')) {
-  document.getElementById('btn-write-next-topic').addEventListener('click', () => cycleTopicFilter(writeTopicFilter, 1));
-}
+[writeTopicFilter, writeHskFilter, writeExtraFilter].forEach(el => {
+  if (el) el.addEventListener('change', () => { updateFilterSummary(); loadWritingWord(); });
+});
+if (document.getElementById('btn-write-prev-topic')) document.getElementById('btn-write-prev-topic').addEventListener('click', () => cycleTopicFilter(writeTopicFilter, -1));
+if (document.getElementById('btn-write-next-topic')) document.getElementById('btn-write-next-topic').addEventListener('click', () => cycleTopicFilter(writeTopicFilter, 1));
 
 function getFilteredWritingWords() {
-  return filterWordList(
-    words,
-    writeTopicFilter ? writeTopicFilter.value : '',
-    writeHskFilter ? writeHskFilter.value : '',
-    writeExtraFilter ? writeExtraFilter.value : 'all'
-  );
+  return filterWordList(words, writeTopicFilter ? writeTopicFilter.value : '', writeHskFilter ? writeHskFilter.value : '', writeExtraFilter ? writeExtraFilter.value : 'all');
 }
-
 function flashWriting(color) {
   if (!writingArea) return;
   writingArea.classList.remove('flash-red', 'flash-green');
   void writingArea.offsetWidth;
   writingArea.classList.add(color === 'red' ? 'flash-red' : 'flash-green');
-  setTimeout(() => { writingArea.classList.remove('flash-red', 'flash-green'); }, 600);
+  setTimeout(() => writingArea.classList.remove('flash-red', 'flash-green'), 600);
 }
-
-function extractHanzi(str) {
-  return [...str].filter(ch => /[\u4e00-\u9fff]/.test(ch));
-}
-
-function applyWritingBoxSize() {
-  const size = getWritingSize();
-  if (writingBox) {
-    writingBox.style.width = size + 'px';
-    writingBox.style.height = size + 'px';
-  }
-  if (targetDiv) {
-    targetDiv.style.width = size + 'px';
-    targetDiv.style.height = size + 'px';
-  }
-}
-
 function loadWritingWord() {
   if (!wordPrompt || !targetDiv) return;
-  applyWritingBoxSize();
-
   const pool = getFilteredWritingWords();
-  if (pool.length === 0) {
+  if (!pool.length) {
     currentWord = null;
-    wordPrompt.textContent = words.length === 0 ? "Добавь слова во вкладке «Слова»" : "Нет слов под выбранный фильтр";
-    targetDiv.innerHTML = '';
-    if (charProgress) charProgress.textContent = '';
-    if (pinyinReveal) pinyinReveal.textContent = '';
-    if (btnNext) btnNext.disabled = true;
-    return;
+    wordPrompt.textContent = words.length === 0 ? "Добавь слова в «Слова»" : "Нет слов под фильтр";
+    targetDiv.innerHTML = ''; charProgress && (charProgress.textContent = '');
+    pinyinReveal && (pinyinReveal.textContent = ''); btnNext && (btnNext.disabled = true); return;
   }
-
   const picked = pickNextWordObject(pool, currentWord ? currentWord.id : null);
   if (!picked) return;
-
   currentWord = picked;
   wordPrompt.textContent = currentWord.ru || currentWord.hanzi;
-  if (pinyinReveal) pinyinReveal.textContent = '';
-  if (btnNext) btnNext.disabled = true;
-  isWordCompleted = false;
-  writingWordMistakes = 0;
-  writingWordHinted = false;
-  writingWordRecorded = false;
-
+  pinyinReveal && (pinyinReveal.textContent = '');
+  btnNext && (btnNext.disabled = true);
+  isWordCompleted = false; writingWordMistakes = 0; writingWordHinted = false; writingWordRecorded = false;
   currentHanziChars = extractHanzi(currentWord.hanzi);
-  if (currentHanziChars.length === 0) {
-    wordPrompt.textContent = (currentWord.ru || '') + " (" + currentWord.hanzi + ")";
-    targetDiv.innerHTML = '';
-    if (charProgress) charProgress.textContent = "Нажми «Дальше»";
-    if (btnNext) btnNext.disabled = false;
-    isWordCompleted = true;
-    return;
+  if (!currentHanziChars.length) {
+    wordPrompt.textContent = (currentWord.ru || '') + ' (' + currentWord.hanzi + ')';
+    targetDiv.innerHTML = ''; charProgress && (charProgress.textContent = 'Нажми «Дальше»');
+    btnNext && (btnNext.disabled = false); isWordCompleted = true; return;
   }
-
-  currentCharIdx = 0;
-  loadCharacterInWriter();
+  currentCharIdx = 0; loadCharacterInWriter();
 }
-
 function loadCharacterInWriter() {
   if (!targetDiv) return;
   if (typeof HanziWriter === 'undefined') {
-    if (charProgress) charProgress.textContent = "Нет связи с библиотекой иероглифов (проверь интернет)";
-    if (btnNext) btnNext.disabled = false;
-    return;
+    charProgress && (charProgress.textContent = 'Нет библиотеки иероглифов');
+    btnNext && (btnNext.disabled = false); return;
   }
-
-  const size = getWritingSize();
   const ch = currentHanziChars[currentCharIdx];
-  if (charProgress) {
-    charProgress.textContent = currentHanziChars.length > 1
-      ? `Иероглиф ${currentCharIdx + 1} из ${currentHanziChars.length}`
-      : '';
-  }
-
+  charProgress && (charProgress.textContent = currentHanziChars.length > 1 ? `Иероглиф ${currentCharIdx + 1} из ${currentHanziChars.length}` : '');
   targetDiv.innerHTML = '';
-  targetDiv.style.width = size + 'px';
-  targetDiv.style.height = size + 'px';
-
-  const outlineMode = getOutlineMode();
-  const strokeColor = getCssVar('--hw-stroke', '#4a3f33');
-  const drawingColor = getCssVar('--hw-draw', '#8a7a63');
-  const highlightColor = getCssVar('--hw-highlight', '#d4c5a9');
-  const outlineColor = getCssVar('--hw-outline', '#d4c5a9');
-
   writer = HanziWriter.create('character-target', ch, {
-    width: size,
-    height: size,
-    padding: Math.round(size * 0.06),
-    showCharacter: false,
-    showOutline: outlineMode,
-    outlineColor: outlineColor,
-    strokeColor: strokeColor,
-    drawingColor: drawingColor,
-    highlightColor: highlightColor,
-    strokeAnimationSpeed: 1,
-    delayBetweenStrokes: 350
+    width: 240, height: 240, padding: 14,
+    showCharacter: false, showOutline: getOutlineMode(),
+    outlineColor: getCssVar('--hw-outline', '#d4c5a9'),
+    strokeColor: getCssVar('--hw-stroke', '#4a3f33'),
+    drawingColor: getCssVar('--hw-draw', '#8a7a63'),
+    highlightColor: getCssVar('--hw-highlight', '#d4c5a9'),
+    strokeAnimationSpeed: 1, delayBetweenStrokes: 350
   });
-
   startQuiz();
 }
-
 function startQuiz() {
   if (!writer) return;
   writer.quiz({
     showHintAfterMisses: 3,
-    onMistake: function () {
-      writingWordMistakes++;
-      flashWriting('red');
-    },
-    onCorrectStroke: function () {},
-    onComplete: function () {
+    onMistake: () => { writingWordMistakes++; flashWriting('red'); },
+    onComplete: () => {
       flashWriting('green');
       if (currentCharIdx < currentHanziChars.length - 1) {
-        currentCharIdx++;
-        setTimeout(loadCharacterInWriter, 650);
+        currentCharIdx++; setTimeout(loadCharacterInWriter, 650);
       } else {
         if (pinyinReveal && currentWord) pinyinReveal.textContent = currentWord.pinyin;
-        isWordCompleted = true;
-        if (btnNext) btnNext.disabled = false;
-
+        isWordCompleted = true; btnNext && (btnNext.disabled = false);
         if (currentWord) {
           playHanziAudio(currentWord.hanzi);
           if (!writingWordRecorded) {
-            recordReview(currentWord, !writingWordHinted, {
-              isWriting: true,
-              mistakes: writingWordMistakes
-            });
+            recordReview(currentWord, !writingWordHinted, { isWriting: true, mistakes: writingWordMistakes });
             writingWordRecorded = true;
           }
         }
@@ -982,80 +662,31 @@ function startQuiz() {
     }
   });
 }
+btnRestart && btnRestart.addEventListener('click', () => { if (currentHanziChars.length) loadCharacterInWriter(); });
+btnNext && btnNext.addEventListener('click', () => { if (!btnNext.disabled) loadWritingWord(); });
+btnDontKnow && btnDontKnow.addEventListener('click', () => {
+  if (!writer || !currentWord) return;
+  pinyinReveal && (pinyinReveal.textContent = currentWord.pinyin);
+  writingWordHinted = true;
+  if (!writingWordRecorded) { recordReview(currentWord, false, { isWriting: true }); writingWordRecorded = true; }
+  btnNext && (btnNext.disabled = false);
+  if (typeof HanziWriter !== 'undefined' && targetDiv) {
+    writer.cancelQuiz(); targetDiv.innerHTML = '';
+    writer = HanziWriter.create('character-target', currentHanziChars[currentCharIdx], {
+      width: 240, height: 240, padding: 14, showCharacter: true, showOutline: true,
+      outlineColor: getCssVar('--hw-outline', '#d4c5a9'),
+      strokeColor: getCssVar('--hw-stroke', '#4a3f33'),
+      highlightColor: getCssVar('--hw-highlight', '#d4c5a9'),
+      strokeAnimationSpeed: 0.8, delayBetweenStrokes: 600
+    });
+    writer.animateCharacter({ onComplete: () => { setTimeout(() => { if (!isWordCompleted) loadCharacterInWriter(); }, 800); } });
+  }
+});
 
-function goToNextWritingWord() {
-  loadWritingWord();
-}
-
-if (btnRestart) {
-  btnRestart.addEventListener('click', () => {
-    if (currentHanziChars.length > 0) loadCharacterInWriter();
-  });
-}
-
-if (btnNext) {
-  btnNext.addEventListener('click', () => {
-    if (!btnNext.disabled) goToNextWritingWord();
-  });
-}
-
-if (btnDontKnow) {
-  btnDontKnow.addEventListener('click', () => {
-    if (!writer || !currentWord) return;
-    const w = currentWord;
-    if (pinyinReveal) pinyinReveal.textContent = w.pinyin;
-    writingWordHinted = true;
-    if (!writingWordRecorded) {
-      recordReview(w, false, { isWriting: true, mistakes: writingWordMistakes });
-      writingWordRecorded = true;
-    }
-    if (btnNext) btnNext.disabled = false;
-
-    if (typeof HanziWriter !== 'undefined' && targetDiv) {
-      const size = getWritingSize();
-      const strokeColor = getCssVar('--hw-stroke', '#4a3f33');
-      const highlightColor = getCssVar('--hw-highlight', '#d4c5a9');
-      const outlineColor = getCssVar('--hw-outline', '#d4c5a9');
-
-      writer.cancelQuiz();
-      targetDiv.innerHTML = '';
-      writer = HanziWriter.create('character-target', currentHanziChars[currentCharIdx], {
-        width: size,
-        height: size,
-        padding: Math.round(size * 0.06),
-        showCharacter: true,
-        showOutline: true,
-        outlineColor: outlineColor,
-        strokeColor: strokeColor,
-        highlightColor: highlightColor,
-        strokeAnimationSpeed: 0.8,
-        delayBetweenStrokes: 600
-      });
-      writer.animateCharacter({
-        onComplete: () => {
-          setTimeout(() => {
-            if (!isWordCompleted) loadCharacterInWriter();
-          }, 800);
-        }
-      });
-    }
-  });
-}
-
-// ================== ВКЛАДКА "КАРТОЧКИ" ==================
-let fcWord = null;
-let fcMode = 1;
-let fcState = 'question'; // 'question' | 'know' | 'dontknow'
-let fcShowPinyin = false;
-let fcShowTranslation = false;
-let fcLastTapTime = 0;
-let fcTapTimer = null;
-
-// Для 3-го режима (аудирование + написание черт)
-let fcWriteChars = [];
-let fcWriteCharIdx = 0;
-let fcWriteDone = false;
-let fcFcWriter = null;
+// ================== КАРТОЧКИ ==================
+let fcWord = null, fcMode = 1, fcState = 'question', fcShowPinyin = false, fcShowTranslation = false;
+let fcLastTapTime = 0, fcTapTimer = null;
+let fcWriteChars = [], fcWriteCharIdx = 0, fcWriteDone = false, fcFcWriter = null;
 
 const fcMain = document.getElementById('fc-main');
 const fcTop = document.getElementById('fc-top');
@@ -1076,99 +707,59 @@ const btnFcMistake = document.getElementById('btn-fc-mistake');
 const fcTopicFilter = document.getElementById('fc-topic-filter');
 const fcHskFilter = document.getElementById('fc-hsk-filter');
 const fcExtraFilter = document.getElementById('fc-extra-filter');
-
-if (fcTopicFilter) fcTopicFilter.addEventListener('change', showFlashcard);
-if (fcHskFilter) fcHskFilter.addEventListener('change', showFlashcard);
-if (fcExtraFilter) fcExtraFilter.addEventListener('change', showFlashcard);
-
-if (document.getElementById('btn-fc-prev-topic')) {
-  document.getElementById('btn-fc-prev-topic').addEventListener('click', () => cycleTopicFilter(fcTopicFilter, -1));
-}
-if (document.getElementById('btn-fc-next-topic')) {
-  document.getElementById('btn-fc-next-topic').addEventListener('click', () => cycleTopicFilter(fcTopicFilter, 1));
-}
+[fcTopicFilter, fcHskFilter, fcExtraFilter].forEach(el => {
+  if (el) el.addEventListener('change', () => { updateFilterSummary(); showFlashcard(); });
+});
+if (document.getElementById('btn-fc-prev-topic')) document.getElementById('btn-fc-prev-topic').addEventListener('click', () => cycleTopicFilter(fcTopicFilter, -1));
+if (document.getElementById('btn-fc-next-topic')) document.getElementById('btn-fc-next-topic').addEventListener('click', () => cycleTopicFilter(fcTopicFilter, 1));
 
 function getFilteredFcWords() {
-  return filterWordList(
-    words,
-    fcTopicFilter ? fcTopicFilter.value : '',
-    fcHskFilter ? fcHskFilter.value : '',
-    fcExtraFilter ? fcExtraFilter.value : 'all'
-  );
+  return filterWordList(words, fcTopicFilter ? fcTopicFilter.value : '', fcHskFilter ? fcHskFilter.value : '', fcExtraFilter ? fcExtraFilter.value : 'all');
 }
-
 document.querySelectorAll('.mode-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    fcMode = Number(btn.dataset.mode);
-    showFlashcard();
+    btn.classList.add('active'); fcMode = Number(btn.dataset.mode); showFlashcard();
   });
 });
-
 function flashCardBox(color) {
   if (!flashcardEl) return;
   flashcardEl.classList.remove('flash-red', 'flash-green');
   void flashcardEl.offsetWidth;
   flashcardEl.classList.add(color === 'red' ? 'flash-red' : 'flash-green');
-  setTimeout(() => { flashcardEl.classList.remove('flash-red', 'flash-green'); }, 600);
+  setTimeout(() => flashcardEl.classList.remove('flash-red', 'flash-green'), 600);
 }
-
 function renderFlashcardWriting() {
-  if (!fcCharacterTarget || !fcWritingWrap) return;
-  if (!fcWord || typeof HanziWriter === 'undefined') return;
-
-  fcCharacterTarget.innerHTML = '';
-  fcWritingWrap.classList.remove('hidden');
-
+  if (!fcCharacterTarget || !fcWritingWrap || !fcWord || typeof HanziWriter === 'undefined') return;
+  fcCharacterTarget.innerHTML = ''; fcWritingWrap.classList.remove('hidden');
   if (fcWriteCharIdx >= fcWriteChars.length) return;
-  const ch = fcWriteChars[fcWriteCharIdx];
-
-  const strokeColor = getCssVar('--hw-stroke', '#4a3f33');
-  const drawingColor = getCssVar('--hw-draw', '#8a7a63');
-  const highlightColor = getCssVar('--hw-highlight', '#d4c5a9');
-
-  fcFcWriter = HanziWriter.create(fcCharacterTarget, ch, {
-    width: 180,
-    height: 180,
-    padding: 10,
-    showCharacter: false,
-    showOutline: false,
-    strokeColor,
-    drawingColor,
-    highlightColor,
-    strokeAnimationSpeed: 1,
-    delayBetweenStrokes: 300
+  fcFcWriter = HanziWriter.create(fcCharacterTarget, fcWriteChars[fcWriteCharIdx], {
+    width: 180, height: 180, padding: 10, showCharacter: false, showOutline: false,
+    strokeColor: getCssVar('--hw-stroke', '#4a3f33'),
+    drawingColor: getCssVar('--hw-draw', '#8a7a63'),
+    highlightColor: getCssVar('--hw-highlight', '#d4c5a9'),
+    strokeAnimationSpeed: 1, delayBetweenStrokes: 300
   });
-
   fcFcWriter.quiz({
     showHintAfterMisses: 3,
     onMistake: () => flashCardBox('red'),
-    onCorrectStroke: () => {},
     onComplete: () => {
       flashCardBox('green');
-      if (fcWriteCharIdx < fcWriteChars.length - 1) {
-        fcWriteCharIdx++;
-        setTimeout(renderFlashcardWriting, 500);
-      } else {
-        fcWriteDone = true;
-        fcShowPinyin = true;
-        fcShowTranslation = true;
-        revealFlashcardVisuals();
-        revealCardDetails();
-        if (btnFcNext) btnFcNext.disabled = false;
-        if (btnFcKnow) btnFcKnow.classList.add('hidden');
-        if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
-        if (fcWord) playHanziAudio(fcWord.hanzi);
+      if (fcWriteCharIdx < fcWriteChars.length - 1) { fcWriteCharIdx++; setTimeout(renderFlashcardWriting, 500); }
+      else {
+        fcWriteDone = true; fcShowPinyin = true; fcShowTranslation = true;
+        revealFlashcardVisuals(); revealCardDetails();
+        btnFcNext && (btnFcNext.disabled = false);
+        btnFcKnow && btnFcKnow.classList.add('hidden');
+        btnFcDontKnow && btnFcDontKnow.classList.add('hidden');
+        fcWord && playHanziAudio(fcWord.hanzi);
       }
     }
   });
 }
-
 function revealFlashcardVisuals() {
   if (!fcWord || !flashcardEl) return;
   const w = fcWord;
-
   if (fcMode === 1) {
     if (fcTop) fcTop.textContent = fcShowPinyin ? w.pinyin : '';
     if (fcMain) fcMain.textContent = w.hanzi;
@@ -1178,198 +769,514 @@ function revealFlashcardVisuals() {
   } else if (fcMode === 2) {
     if (fcTop) fcTop.textContent = '';
     if (fcMain) fcMain.textContent = w.ru;
-    if (fcSub) {
-      if (fcShowPinyin || fcShowTranslation) {
-        fcSub.innerHTML = `<span class="fc-hanzi-big">${w.hanzi}</span><span class="fc-pinyin-light">${w.pinyin}</span>`;
-      } else {
-        fcSub.innerHTML = '';
-      }
-    }
+    if (fcSub) fcSub.innerHTML = (fcShowPinyin || fcShowTranslation) ? `<span class="fc-hanzi-big">${w.hanzi}</span><span class="fc-pinyin-light">${w.pinyin}</span>` : '';
     flashcardEl.classList.remove('revealed-mode1');
     flashcardEl.classList.toggle('revealed-mode2', fcShowPinyin || fcShowTranslation);
-  } else if (fcMode === 3) {
+  } else {
     if (fcTop) fcTop.textContent = fcShowPinyin ? w.pinyin : '';
-        if (fcMain) {
-      fcMain.innerHTML = (fcWriteDone || fcShowTranslation)
-        ? w.hanzi
-        : '<svg class="speaker-icon" style="width:26px;height:26px;vertical-align:-3px;margin-right:4px;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Напиши иероглиф';
-    }
+    if (fcMain) fcMain.innerHTML = (fcWriteDone || fcShowTranslation) ? w.hanzi : '<svg class="speaker-icon" style="width:24px;height:24px;vertical-align:-3px;margin-right:4px;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Напиши иероглиф';
     if (fcSub) fcSub.textContent = fcShowTranslation ? w.ru : '';
     flashcardEl.classList.remove('revealed-mode2');
     flashcardEl.classList.toggle('revealed-mode1', fcShowPinyin || fcShowTranslation);
   }
 }
-
 function showFlashcard() {
   if (!fcMain || !fcSub) return;
-
   clearTimeout(fcTapTimer);
-  fcState = 'question';
-  fcShowPinyin = false;
-  fcShowTranslation = false;
-  fcWriteDone = false;
-  fcWriteChars = [];
-  fcWriteCharIdx = 0;
-  fcFcWriter = null;
-
-  if (flashcardEl) {
-    flashcardEl.classList.remove('revealed-mode1', 'revealed-mode2');
-  }
-  if (fcTop) fcTop.textContent = '';
-  if (fcSub) fcSub.textContent = '';
-  if (fcDetails) fcDetails.classList.add('hidden');
-  if (fcWritingWrap) fcWritingWrap.classList.add('hidden');
-  if (btnFcNext) btnFcNext.disabled = true;
-  if (btnFcKnow) btnFcKnow.classList.remove('hidden');
-  if (btnFcDontKnow) btnFcDontKnow.classList.remove('hidden');
-  if (btnFcMistake) btnFcMistake.classList.add('hidden');
+  fcState = 'question'; fcShowPinyin = false; fcShowTranslation = false; fcWriteDone = false;
+  fcWriteChars = []; fcWriteCharIdx = 0; fcFcWriter = null;
+  flashcardEl && flashcardEl.classList.remove('revealed-mode1', 'revealed-mode2');
+  fcTop && (fcTop.textContent = ''); fcSub && (fcSub.textContent = '');
+  fcDetails && fcDetails.classList.add('hidden');
+  fcWritingWrap && fcWritingWrap.classList.add('hidden');
+  btnFcNext && (btnFcNext.disabled = true);
+  btnFcKnow && btnFcKnow.classList.remove('hidden');
+  btnFcDontKnow && btnFcDontKnow.classList.remove('hidden');
+  btnFcMistake && btnFcMistake.classList.add('hidden');
 
   const pool = getFilteredFcWords();
-  if (pool.length === 0) {
-    fcWord = null;
-    fcMain.textContent = words.length === 0 ? "Нет слов" : "Нет слов под фильтр";
-    if (btnFcKnow) btnFcKnow.classList.add('hidden');
-    if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
-    return;
+  if (!pool.length) {
+    fcWord = null; fcMain.textContent = words.length === 0 ? 'Нет слов' : 'Нет слов под фильтр';
+    btnFcKnow && btnFcKnow.classList.add('hidden'); btnFcDontKnow && btnFcDontKnow.classList.add('hidden'); return;
   }
-
   const picked = pickNextWordObject(pool, fcWord ? fcWord.id : null);
   if (!picked) return;
-  fcWord = picked;
-  const w = fcWord;
+  fcWord = picked; const w = fcWord;
 
-  if (fcMode === 1) {
-    fcMain.textContent = w.hanzi;
-    fcMain.style.fontSize = '';
-  } else if (fcMode === 2) {
-    fcMain.textContent = w.ru;
-  } else {
-    // Режим 3: озвучка + письмо по памяти
-    fcWriteChars = extractHanzi(w.hanzi);
-    fcWriteCharIdx = 0;
-        fcMain.innerHTML = '<svg class="speaker-icon" style="width:26px;height:26px;vertical-align:-3px;margin-right:4px;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>Напиши иероглиф';
-    if (fcWriteChars.length > 0 && typeof HanziWriter !== 'undefined') {
-      renderFlashcardWriting();
-      if (btnFcNext) btnFcNext.disabled = true;
-    } else {
-      fcShowPinyin = true;
-      fcShowTranslation = true;
-      revealFlashcardVisuals();
-      revealCardDetails();
-      if (btnFcNext) btnFcNext.disabled = false;
+  if (fcMode === 1) fcMain.textContent = w.hanzi;
+  else if (fcMode === 2) fcMain.textContent = w.ru;
+  else {
+    fcWriteChars = extractHanzi(w.hanzi); fcWriteCharIdx = 0;
+    fcMain.textContent = 'Напиши иероглиф';
+    if (fcWriteChars.length && typeof HanziWriter !== 'undefined') { renderFlashcardWriting(); btnFcNext && (btnFcNext.disabled = true); }
+    else {
+      fcShowPinyin = true; fcShowTranslation = true; revealFlashcardVisuals(); revealCardDetails();
+      btnFcNext && (btnFcNext.disabled = false);
     }
     playHanziAudio(w.hanzi);
   }
 }
-
 function revealCardDetails() {
   if (!fcDetails || !fcWord) return;
-  const w = fcWord;
-  fcDetails.classList.remove('hidden');
-  if (fcDetailRu) fcDetailRu.textContent = w.ru || '';
-  if (fcDetailPinyin) fcDetailPinyin.textContent = w.pinyin || '';
-  if (fcUsage) fcUsage.textContent = w.usage || '—';
-  if (fcExamples) fcExamples.textContent = w.examples || '—';
+  const w = fcWord; fcDetails.classList.remove('hidden');
+  fcDetailRu && (fcDetailRu.textContent = w.ru || '');
+  fcDetailPinyin && (fcDetailPinyin.textContent = w.pinyin || '');
+  fcUsage && (fcUsage.textContent = w.usage || '—');
+  fcExamples && (fcExamples.textContent = w.examples || '—');
 }
-
 function handleFlashcardTap() {
   if (!fcWord || fcState !== 'question') return;
-
+  const now = Date.now();
   if (fcMode === 3) {
-    // В 3-м режиме касание карточки не подменяет кнопки, но двойное касание раскрывает подсказку
-    const now = Date.now();
     if (now - fcLastTapTime < 320) {
-      clearTimeout(fcTapTimer);
-      fcLastTapTime = 0;
-      fcShowPinyin = true;
-      fcShowTranslation = true;
-      revealFlashcardVisuals();
-      revealCardDetails();
-      if (btnFcNext) btnFcNext.disabled = false;
-    } else {
-      fcLastTapTime = now;
+      fcLastTapTime = 0; fcShowPinyin = true; fcShowTranslation = true;
+      revealFlashcardVisuals(); revealCardDetails(); btnFcNext && (btnFcNext.disabled = false);
+    } else fcLastTapTime = now;
+    return;
+  }
+  if (now - fcLastTapTime < 340) {
+    clearTimeout(fcTapTimer); fcLastTapTime = 0;
+    fcShowPinyin = true; fcShowTranslation = true;
+    revealFlashcardVisuals(); revealCardDetails();
+  } else {
+    fcLastTapTime = now;
+    fcTapTimer = setTimeout(() => { if (fcState === 'question') { fcShowPinyin = true; revealFlashcardVisuals(); } }, 340);
+  }
+}
+flashcardEl && flashcardEl.addEventListener('click', handleFlashcardTap);
+btnFcKnow && btnFcKnow.addEventListener('click', () => {
+  if (!fcWord || fcState !== 'question') return;
+  fcState = 'know'; fcShowPinyin = true; fcShowTranslation = true;
+  revealFlashcardVisuals(); revealCardDetails();
+  btnFcKnow.classList.add('hidden'); btnFcDontKnow.classList.add('hidden');
+  btnFcMistake.classList.remove('hidden'); btnFcNext && (btnFcNext.disabled = false);
+  fcWritingWrap && fcWritingWrap.classList.add('hidden');
+  playHanziAudio(fcWord.hanzi);
+});
+btnFcMistake && btnFcMistake.addEventListener('click', () => {
+  if (!fcWord || fcState !== 'know') return;
+  recordReview(fcWord, false, { isWriting: false }); showFlashcard();
+});
+btnFcDontKnow && btnFcDontKnow.addEventListener('click', () => {
+  if (!fcWord || fcState !== 'question') return;
+  fcState = 'dontknow'; recordReview(fcWord, false, { isWriting: false });
+  fcShowPinyin = true; fcShowTranslation = true;
+  revealFlashcardVisuals(); revealCardDetails();
+  btnFcKnow.classList.add('hidden'); btnFcDontKnow.classList.add('hidden'); btnFcMistake.classList.add('hidden');
+  btnFcNext && (btnFcNext.disabled = false);
+  fcWritingWrap && fcWritingWrap.classList.add('hidden');
+  playHanziAudio(fcWord.hanzi);
+});
+btnFcNext && btnFcNext.addEventListener('click', () => {
+  if (btnFcNext.disabled || !fcWord) return;
+  if (fcState === 'know') recordReview(fcWord, true, { isWriting: false });
+  else if (fcMode === 3 && fcWriteDone && fcState === 'question') recordReview(fcWord, true, { isWriting: true });
+  showFlashcard();
+});
+
+// ================== ТЕКСТ (ИИ + ИСТОРИИ 10 ГЛАВ + ДИАЛОГИ) ==================
+const STORIES_DEFAULT = [];
+let savedStories = [];
+try {
+  const p = JSON.parse(safeStorageGet(STORIES_KEY) || '[]');
+  if (Array.isArray(p)) savedStories = p;
+} catch (e) { savedStories = []; }
+
+function saveStories() { safeStorageSet(STORIES_KEY, JSON.stringify(savedStories)); }
+
+function buildWeightedWordPool(selectedTopics) {
+  const topics = selectedTopics && selectedTopics.length ? selectedTopics : getSortedTopics();
+  const mainWords = words.filter(w => topics.includes(w.topic || 'Без темы') && /[\u4e00-\u9fff]/.test(w.hanzi));
+  const otherWords = words.filter(w => !topics.includes(w.topic || 'Без темы') && /[\u4e00-\u9fff]/.test(w.hanzi));
+  const basic = [
+    { hanzi: '我', pinyin: 'wǒ', ru: 'я' }, { hanzi: '你', pinyin: 'nǐ', ru: 'ты' },
+    { hanzi: '他', pinyin: 'tā', ru: 'он' }, { hanzi: '她', pinyin: 'tā', ru: 'она' },
+    { hanzi: '我们', pinyin: 'wǒmen', ru: 'мы' }, { hanzi: '是', pinyin: 'shì', ru: 'быть' },
+    { hanzi: '的', pinyin: 'de', ru: 'частица' }, { hanzi: '在', pinyin: 'zài', ru: 'в/находиться' },
+    { hanzi: '很', pinyin: 'hěn', ru: 'очень' }, { hanzi: '也', pinyin: 'yě', ru: 'тоже' },
+    { hanzi: '喜欢', pinyin: 'xǐhuan', ru: 'нравиться' }, { hanzi: '想', pinyin: 'xiǎng', ru: 'хотеть' },
+    { hanzi: '去', pinyin: 'qù', ru: 'идти' }, { hanzi: '看', pinyin: 'kàn', ru: 'смотреть/читать' },
+    { hanzi: '吃', pinyin: 'chī', ru: 'есть' }, { hanzi: '喝', pinyin: 'hē', ru: 'пить' },
+    { hanzi: '买', pinyin: 'mǎi', ru: 'покупать' }, { hanzi: '说', pinyin: 'shuō', ru: 'говорить' },
+    { hanzi: '今天', pinyin: 'jīntiān', ru: 'сегодня' }, { hanzi: '明天', pinyin: 'míngtiān', ru: 'завтра' },
+    { hanzi: '朋友', pinyin: 'péngyou', ru: 'друг' }, { hanzi: '家', pinyin: 'jiā', ru: 'дом' },
+    { hanzi: '学校', pinyin: 'xuéxiào', ru: 'школа' }, { hanzi: '好', pinyin: 'hǎo', ru: 'хороший' },
+    { hanzi: '吗', pinyin: 'ma', ru: 'ли?' }, { hanzi: '呢', pinyin: 'ne', ru: 'а?' }
+  ];
+  return { mainWords, otherWords, basic, topics };
+}
+
+function makeLocalSentence(poolObj, index) {
+  const { mainWords, otherWords, basic, topics } = poolObj;
+  const pickMain = i => mainWords.length ? mainWords[i % mainWords.length] : basic[i % basic.length];
+  const pickAny = i => {
+    const r = i % 3;
+    if (r === 0 && mainWords.length) return mainWords[i % mainWords.length];
+    if (r === 1 && otherWords.length) return otherWords[i % otherWords.length];
+    return basic[i % basic.length];
+  };
+  const w1 = pickMain(index);
+  const w2 = pickAny(index + 1);
+  const w3 = pickAny(index + 2);
+  const templates = [
+    `我 想 去 ${w1.hanzi} 。`,
+    `今天 我 和 朋友 一起 看 ${w1.hanzi} 。`,
+    `这 是 ${w1.hanzi} ， 也 是 ${w2.hanzi} 。`,
+    `我 很 喜欢 ${w1.hanzi} 和 ${w2.hanzi} 。`,
+    `在 学校 我 学习 ${w1.hanzi} ， 很 好 。`
+  ];
+  const zh = templates[index % templates.length];
+  const ru = `Я хочу/изучаю ${w1.ru || 'тему'} (тема: ${topics[index % topics.length] || 'общая'}), также связано с «${w2.ru || 'слово'}».`;
+  return { zh, ru };
+}
+
+function makeLocalStory(selectedTopics) {
+  const pool = buildWeightedWordPool(selectedTopics);
+  const chapters = [];
+  for (let i = 1; i <= 10; i++) {
+    const s1 = makeLocalSentence(pool, i);
+    const s2 = makeLocalSentence(pool, i + 5);
+    chapters.push({
+      title: `Глава ${i}`,
+      zh: s1.zh + ' ' + s2.zh,
+      ru: s1.ru + ' ' + s2.ru
+    });
+  }
+  return {
+    id: 'st_' + Date.now(),
+    type: 'story',
+    topics: selectedTopics.length ? selectedTopics : getSortedTopics(),
+    createdAt: Date.now(),
+    chapters
+  };
+}
+
+function makeLocalDialogue(selectedTopics) {
+  const pool = buildWeightedWordPool(selectedTopics);
+  const lines = [];
+  for (let i = 0; i < 8; i++) {
+    const s = makeLocalSentence(pool, i);
+    lines.push({ speaker: i % 2 === 0 ? 'A' : 'B', zh: s.zh, ru: s.ru });
+  }
+  return {
+    id: 'dl_' + Date.now(),
+    type: 'dialogue',
+    topics: selectedTopics.length ? selectedTopics : getSortedTopics(),
+    createdAt: Date.now(),
+    lines
+  };
+}
+
+function extractJsonBlock(raw) {
+  if (!raw) return null;
+  let s = raw.trim();
+  s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) return null;
+  s = s.slice(start, end + 1);
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+
+async function generateWithAI(format, selectedTopics) {
+  const topicText = selectedTopics.length ? selectedTopics.join(', ') : 'общие темы HSK1';
+  let prompt = '';
+  if (format === 'story') {
+    prompt = `Составь короткую интересную историю на простом китайском языке (уровень HSK1-2) из 10 глав. Основные темы: ${topicText}. В каждой главе 1-2 коротких предложения. Верни СТРОГО JSON без пояснений и без markdown: {"chapters":[{"title":"Глава 1","zh":"...","ru":"..."}]} — ровно 10 элементов в chapters.`;
+  } else {
+    prompt = `Составь короткий естественный диалог на простом китайском языке (уровень HSK1-2) из 8 реплик. Основные темы: ${topicText}. Верни СТРОГО JSON без пояснений и без markdown: {"lines":[{"speaker":"A","zh":"...","ru":"..."}]} — ровно 8 элементов в lines, чередуя A и B.`;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'openai',
+        messages: [
+          { role: 'system', content: 'Ты — учитель китайского языка для русскоязычных. Отвечай только валидным JSON без markdown.' },
+          { role: 'user', content: prompt }
+        ]
+      })
+    });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const text = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+    const parsed = extractJsonBlock(text);
+    if (!parsed) throw new Error('Bad JSON');
+    if (format === 'story' && Array.isArray(parsed.chapters) && parsed.chapters.length) {
+      return {
+        id: 'st_' + Date.now(),
+        type: 'story',
+        topics: selectedTopics,
+        createdAt: Date.now(),
+        chapters: parsed.chapters.slice(0, 10).map((c, i) => ({
+          title: c.title || `Глава ${i + 1}`,
+          zh: c.zh || '',
+          ru: c.ru || ''
+        }))
+      };
     }
+    if (format === 'dialogue' && Array.isArray(parsed.lines) && parsed.lines.length) {
+      return {
+        id: 'dl_' + Date.now(),
+        type: 'dialogue',
+        topics: selectedTopics,
+        createdAt: Date.now(),
+        lines: parsed.lines.slice(0, 12).map((l, i) => ({
+          speaker: l.speaker || (i % 2 === 0 ? 'A' : 'B'),
+          zh: l.zh || '',
+          ru: l.ru || ''
+        }))
+      };
+    }
+    throw new Error('Empty structure');
+  } catch (e) {
+    clearTimeout(timer);
+    throw e;
+  }
+}
+
+// Отрисовка китайского текста по символам с пиньинем и кликом
+function renderChineseInteractive(text) {
+  const container = document.createElement('div');
+  container.className = 'ai-hanzi-line';
+  const showPy = document.getElementById('ai-pinyin-toggle') ? document.getElementById('ai-pinyin-toggle').checked : true;
+
+  const chars = [...text];
+  let pyList = [];
+  if (showPy && typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    try {
+      pyList = pinyinPro.pinyin(text, { toneType: 'symbol', type: 'array' });
+    } catch (e) { pyList = []; }
+  }
+
+  let pyIdx = 0;
+  chars.forEach(ch => {
+    if (/[\u4e00-\u9fff]/.test(ch)) {
+      const py = showPy ? (pyList[pyIdx] || autoPinyin(ch)) : '';
+      pyIdx++;
+      const unit = document.createElement('span');
+      unit.className = 'ai-char-unit';
+      const dictWord = words.find(w => w.hanzi === ch);
+      if (dictWord) unit.classList.add('in-dict');
+      unit.innerHTML = `<span class="ai-py">${py}</span><span class="ai-ch">${ch}</span>`;
+      unit.addEventListener('click', () => {
+        const exact = words.find(w => w.hanzi === ch);
+        if (exact) openWordCard(exact);
+        else openUnknownWordPopup(ch);
+      });
+      container.appendChild(unit);
+    } else {
+      const span = document.createElement('span');
+      span.textContent = ch;
+      span.style.alignSelf = 'flex-end';
+      span.style.lineHeight = '1.15';
+      span.style.fontSize = '22px';
+      container.appendChild(span);
+    }
+  });
+  return container;
+}
+
+function renderSentenceBlock(item, showSpeaker = false) {
+  const showRu = document.getElementById('ai-ru-toggle') ? document.getElementById('ai-ru-toggle').checked : true;
+  const wrap = document.createElement('div');
+  wrap.className = 'ai-chapter';
+
+  const top = document.createElement('div');
+  top.className = 'ai-sentence-top';
+  const line = renderChineseInteractive(item.zh || '');
+  if (showSpeaker && item.speaker) {
+    const sp = document.createElement('span');
+    sp.className = 'ai-speaker';
+    sp.textContent = item.speaker + ':';
+    line.prepend(sp);
+  }
+  top.appendChild(line);
+
+  const audioBtn = document.createElement('button');
+  audioBtn.type = 'button';
+  audioBtn.className = 'audio-btn';
+  audioBtn.innerHTML = '<svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+  audioBtn.addEventListener('click', (e) => { e.stopPropagation(); playHanziAudio(item.zh); });
+  top.appendChild(audioBtn);
+  wrap.appendChild(top);
+
+  if (showRu && item.ru) {
+    const ruDiv = document.createElement('div');
+    ruDiv.className = 'ai-ru-line';
+    ruDiv.textContent = item.ru;
+    wrap.appendChild(ruDiv);
+  }
+  return wrap;
+}
+
+function renderStoryOrDialogue(blockData, targetContainer, isSavedList = false) {
+  const block = document.createElement('div');
+  block.className = 'ai-block';
+
+  const head = document.createElement('div');
+  head.className = 'ai-block-head';
+  const titleText = blockData.type === 'story' ? 'История (10 глав)' : 'Диалог';
+  const topicsText = blockData.topics && blockData.topics.length ? ' · ' + blockData.topics.join(', ') : '';
+  head.innerHTML = `<span>${titleText}${topicsText}</span>`;
+
+  if (isSavedList) {
+    const delBtn = document.createElement('button');
+    delBtn.className = 'reset-btn';
+    delBtn.textContent = 'Удалить';
+    delBtn.addEventListener('click', () => {
+      savedStories = savedStories.filter(s => s.id !== blockData.id);
+      saveStories();
+      renderSavedStories();
+    });
+    head.appendChild(delBtn);
+  }
+  block.appendChild(head);
+
+  if (blockData.type === 'story' && Array.isArray(blockData.chapters)) {
+    blockData.chapters.forEach((chItem, idx) => {
+      const chBox = document.createElement('div');
+      chBox.className = 'ai-chapter';
+      const chHead = document.createElement('div');
+      chHead.className = 'ai-chapter-title';
+      chHead.innerHTML = `<span>▸ ${chItem.title || ('Глава ' + (idx + 1))}</span>`;
+      const body = document.createElement('div');
+      body.className = 'ai-chapter-body hidden';
+      body.appendChild(renderSentenceBlock(chItem, false));
+
+      chHead.addEventListener('click', () => {
+        const isHidden = body.classList.toggle('hidden');
+        chHead.querySelector('span').textContent = `${isHidden ? '▸' : '▾'} ${chItem.title || ('Глава ' + (idx + 1))}`;
+      });
+
+      chBox.appendChild(chHead);
+      chBox.appendChild(body);
+      block.appendChild(chBox);
+    });
+  } else if (blockData.type === 'dialogue' && Array.isArray(blockData.lines)) {
+    blockData.lines.forEach(line => {
+      block.appendChild(renderSentenceBlock(line, true));
+    });
+  }
+
+  targetContainer.appendChild(block);
+}
+
+let currentGenerated = null;
+
+function renderSavedStories() {
+  const container = document.getElementById('ai-saved-list');
+  if (!container) return;
+  container.innerHTML = '';
+
+  const list = savedStories
+    .filter(s => !currentGenerated || s.id !== currentGenerated.id)
+    .slice()
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  if (!list.length) {
+    container.innerHTML = '<p class="hint">Сохранённых историй и диалогов пока нет.</p>';
     return;
   }
 
-  const now = Date.now();
-  if (now - fcLastTapTime < 340) {
-    // Двойное нажатие -> показать перевод и детали
-    clearTimeout(fcTapTimer);
-    fcLastTapTime = 0;
-    fcShowPinyin = true;
-    fcShowTranslation = true;
-    revealFlashcardVisuals();
-    revealCardDetails();
-  } else {
-    fcLastTapTime = now;
-    // Одиночное нажатие -> показать пиньинь (и в режиме 2 — иероглиф + пиньинь)
-    fcTapTimer = setTimeout(() => {
-      if (fcState !== 'question') return;
-      fcShowPinyin = true;
-      revealFlashcardVisuals();
-    }, 340);
+  list.forEach(item => {
+    renderStoryOrDialogue(item, container, true);
+  });
+}
+
+function renderCurrentOutput() {
+  const out = document.getElementById('ai-current-output');
+  if (!out) return;
+  out.innerHTML = '';
+  if (!currentGenerated) return;
+  renderStoryOrDialogue(currentGenerated, out, false);
+}
+
+// Переключатели отображения в тексте
+['ai-pinyin-toggle', 'ai-ru-toggle'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('change', () => {
+      renderCurrentOutput();
+      renderSavedStories();
+    });
   }
+});
+
+if (document.getElementById('ai-topics-all')) {
+  document.getElementById('ai-topics-all').addEventListener('click', () => {
+    document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+  });
 }
-
-if (flashcardEl) {
-  flashcardEl.addEventListener('click', handleFlashcardTap);
-}
-
-if (btnFcKnow) {
-  btnFcKnow.addEventListener('click', () => {
-    if (!fcWord || fcState !== 'question') return;
-    fcState = 'know';
-    fcShowPinyin = true;
-    fcShowTranslation = true;
-    revealFlashcardVisuals();
-    revealCardDetails();
-    if (btnFcKnow) btnFcKnow.classList.add('hidden');
-    if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
-    if (btnFcMistake) btnFcMistake.classList.remove('hidden');
-    if (btnFcNext) btnFcNext.disabled = false;
-
-    if (fcWritingWrap) fcWritingWrap.classList.add('hidden');
-    playHanziAudio(fcWord.hanzi);
+if (document.getElementById('ai-topics-none')) {
+  document.getElementById('ai-topics-none').addEventListener('click', () => {
+    document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]').forEach(cb => { cb.checked = false; });
   });
 }
 
-if (btnFcMistake) {
-  btnFcMistake.addEventListener('click', () => {
-    if (!fcWord || fcState !== 'know') return;
-    recordReview(fcWord, false, { isWriting: false });
-    showFlashcard();
-  });
+const aiStatusEl = document.getElementById('ai-status');
+function setAiStatus(text, cls = '') {
+  if (!aiStatusEl) return;
+  aiStatusEl.textContent = text;
+  aiStatusEl.className = 'ai-status ' + cls;
 }
 
-if (btnFcDontKnow) {
-  btnFcDontKnow.addEventListener('click', () => {
-    if (!fcWord || fcState !== 'question') return;
-    fcState = 'dontknow';
-    recordReview(fcWord, false, { isWriting: false });
-    fcShowPinyin = true;
-    fcShowTranslation = true;
-    revealFlashcardVisuals();
-    revealCardDetails();
-    if (btnFcKnow) btnFcKnow.classList.add('hidden');
-    if (btnFcDontKnow) btnFcDontKnow.classList.add('hidden');
-    if (btnFcMistake) btnFcMistake.classList.add('hidden');
-    if (btnFcNext) btnFcNext.disabled = false;
+const btnGenerateText = document.getElementById('btn-generate-text');
+if (btnGenerateText) {
+  btnGenerateText.addEventListener('click', async () => {
+    const formatEl = document.querySelector('input[name="ai-format"]:checked');
+    const format = formatEl ? formatEl.value : 'story';
+    const sourceEl = document.getElementById('ai-source-select');
+    const source = sourceEl ? sourceEl.value : 'ai';
 
-    if (fcWritingWrap) fcWritingWrap.classList.add('hidden');
-    playHanziAudio(fcWord.hanzi);
-  });
-}
+    const selectedTopics = Array.from(
+      document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]:checked')
+    ).map(cb => cb.value);
 
-if (btnFcNext) {
-  btnFcNext.addEventListener('click', () => {
-    if (btnFcNext.disabled || !fcWord) return;
-    if (fcState === 'know') {
-      recordReview(fcWord, true, { isWriting: false });
-    } else if (fcMode === 3 && fcWriteDone && fcState === 'question') {
-      recordReview(fcWord, true, { isWriting: true });
+    btnGenerateText.disabled = true;
+    setAiStatus('Генерация...');
+
+    try {
+      let result;
+      if (source === 'local') {
+        result = format === 'story' ? makeLocalStory(selectedTopics) : makeLocalDialogue(selectedTopics);
+        setAiStatus('Готово (офлайн-режим) ✓', 'ok');
+      } else {
+        try {
+          result = await generateWithAI(format, selectedTopics);
+          setAiStatus('Готово (ИИ) ✓', 'ok');
+        } catch (e) {
+          result = format === 'story' ? makeLocalStory(selectedTopics) : makeLocalDialogue(selectedTopics);
+          setAiStatus('ИИ недоступен — составлено из твоих слов (офлайн)', 'err');
+        }
+      }
+
+      currentGenerated = result;
+      savedStories.unshift(result);
+      saveStories();
+
+      renderCurrentOutput();
+      renderSavedStories();
+    } catch (e) {
+      setAiStatus('Ошибка генерации', 'err');
+    } finally {
+      btnGenerateText.disabled = false;
     }
-    showFlashcard();
+  });
+}
+
+if (document.getElementById('btn-clear-text')) {
+  document.getElementById('btn-clear-text').addEventListener('click', () => {
+    currentGenerated = null;
+    renderCurrentOutput();
+    renderSavedStories();
+    setAiStatus('');
   });
 }
 
@@ -1377,50 +1284,6 @@ if (btnFcNext) {
 const addForm = document.getElementById('add-word-form');
 const wordsList = document.getElementById('words-list');
 const topicsList = document.getElementById('topics-list');
-
-function convertNumberedPinyin(str) {
-  const toneMap = {
-    a: ['ā', 'á', 'ǎ', 'à'],
-    e: ['ē', 'é', 'ě', 'è'],
-    i: ['ī', 'í', 'ǐ', 'ì'],
-    o: ['ō', 'ó', 'ǒ', 'ò'],
-    u: ['ū', 'ú', 'ǔ', 'ù'],
-    'ü': ['ǖ', 'ǘ', 'ǚ', 'ǜ']
-  };
-  const upperMap = {
-    A: ['Ā', 'Á', 'Ǎ', 'À'],
-    E: ['Ē', 'É', 'Ě', 'È'],
-    I: ['Ī', 'Í', 'Ǐ', 'Ì'],
-    O: ['Ō', 'Ó', 'Ǒ', 'Ò'],
-    U: ['Ū', 'Ú', 'Ǔ', 'Ù'],
-    'Ü': ['Ǖ', 'Ǘ', 'Ǚ', 'Ǜ']
-  };
-
-  return str.replace(/([a-zA-ZüÜvV]+)([0-5])/g, (match, letters, digit) => {
-    const tone = Number(digit);
-    let word = letters.replace(/v/g, 'ü').replace(/V/g, 'Ü');
-    if (tone === 0 || tone === 5) return word;
-
-    let idx = -1;
-    const lower = word.toLowerCase();
-    if (lower.includes('a')) idx = lower.indexOf('a');
-    else if (lower.includes('e')) idx = lower.indexOf('e');
-    else if (lower.includes('ou')) idx = lower.indexOf('o');
-    else {
-      for (let i = lower.length - 1; i >= 0; i--) {
-        if ('aeiouü'.includes(lower[i])) { idx = i; break; }
-      }
-    }
-    if (idx === -1) return word;
-
-    const ch = word[idx];
-    const map = ch === ch.toUpperCase() ? upperMap : toneMap;
-    const base = ch.toLowerCase();
-    const replacement = (map[ch] || map[base])[tone - 1];
-    if (!replacement) return word;
-    return word.slice(0, idx) + replacement + word.slice(idx + 1);
-  });
-}
 
 let lastFormField = null;
 document.querySelectorAll('#add-word-form input, #add-word-form textarea').forEach(el => {
@@ -1433,19 +1296,35 @@ if (toneBar) {
     btn.addEventListener('click', () => {
       const target = lastFormField || document.getElementById('input-pinyin');
       if (!target) return;
-      const char = btn.dataset.tone;
+      const ch = btn.dataset.tone;
       const start = target.selectionStart ?? target.value.length;
       const end = target.selectionEnd ?? target.value.length;
-      target.value = target.value.slice(0, start) + char + target.value.slice(end);
-      const newPos = start + char.length;
+      target.value = target.value.slice(0, start) + ch + target.value.slice(end);
+      const newPos = start + ch.length;
       target.focus();
       try { target.setSelectionRange(newPos, newPos); } catch (e) {}
     });
   });
 }
 
+function getCollapsedTopics() {
+  try {
+    const arr = JSON.parse(safeStorageGet(COLLAPSED_KEY) || '[]');
+    if (Array.isArray(arr)) return new Set(arr);
+  } catch (e) {}
+  return new Set();
+}
+
+function saveCollapsedTopics(set) {
+  safeStorageSet(COLLAPSED_KEY, JSON.stringify(Array.from(set)));
+}
+
 function renderWordsList() {
   if (!wordsList) return;
+  const searchEl = document.getElementById('words-search-input');
+  const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  const infoEl = document.getElementById('words-search-info');
+
   wordsList.innerHTML = '';
   if (topicsList) topicsList.innerHTML = '';
 
@@ -1457,6 +1336,7 @@ function renderWordsList() {
     topicsList.appendChild(opt);
   });
 
+  const collapsed = getCollapsedTopics();
   const grouped = {};
   words.forEach((w, index) => {
     const t = w.topic || 'Без темы';
@@ -1464,75 +1344,124 @@ function renderWordsList() {
     grouped[t].push({ ...w, _index: index });
   });
 
-  // Сортировка папок по алфавиту
-  Object.keys(grouped)
-    .sort((a, b) => a.localeCompare(b, 'ru'))
-    .forEach(topic => {
-      const groupDiv = document.createElement('div');
-      groupDiv.className = 'topic-group';
-      groupDiv.innerHTML = `<div class="topic-title">${topic}</div>`;
+  let totalFound = 0;
+  const sortedTopics = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'ru'));
 
-      grouped[topic].forEach(item => {
-        const row = document.createElement('div');
-        row.className = 'word-item';
-        row.innerHTML = `
-          <div class="word-text"><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
-          <div class="word-actions">
-            <button class="star-btn ${item.starred ? 'active' : ''}" data-index="${item._index}" title="В избранное">${item.starred ? '★' : '☆'}</button>
-            <button class="word-delete" data-index="${item._index}" title="Удалить">×</button>
-          </div>
-        `;
-        groupDiv.appendChild(row);
+  sortedTopics.forEach(topic => {
+    const allInTopic = grouped[topic];
+    const filtered = q ? allInTopic.filter(item => {
+      const hay = ((item.hanzi || '') + ' ' + (item.pinyin || '') + ' ' + (item.ru || '') + ' ' + topic).toLowerCase();
+      return hay.includes(q);
+    }) : allInTopic;
 
-        const textEl = row.querySelector('.word-text');
-        if (textEl) {
-          textEl.addEventListener('click', () => openWordCard(item));
-        }
-      });
+    if (!filtered.length) return;
+    totalFound += filtered.length;
 
-      wordsList.appendChild(groupDiv);
-    });
+    const isCollapsed = !q && collapsed.has(topic);
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'topic-group';
 
-  wordsList.querySelectorAll('.star-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const idx = Number(btn.dataset.index);
-      if (!words[idx]) return;
-      words[idx].starred = !words[idx].starred;
-      words[idx].updatedAt = Date.now();
-      saveWords();
+    const header = document.createElement('div');
+    header.className = 'topic-header';
+    header.innerHTML = `
+      <span style="width:14px;color:var(--text-soft);font-size:12px;">${isCollapsed ? '▸' : '▾'}</span>
+      <span class="topic-title">${topic}</span>
+      <span class="topic-count">${filtered.length}</span>
+    `;
+    header.addEventListener('click', () => {
+      const set = getCollapsedTopics();
+      if (set.has(topic)) set.delete(topic);
+      else set.add(topic);
+      saveCollapsedTopics(set);
       renderWordsList();
-      loadWritingWord();
-      showFlashcard();
     });
+    groupDiv.appendChild(header);
+
+    const wordsWrap = document.createElement('div');
+    wordsWrap.className = 'topic-words' + (isCollapsed ? ' hidden' : '');
+
+    filtered.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'word-item';
+      row.innerHTML = `
+        <div class="word-text"><strong>${item.hanzi}</strong> <span style="color:var(--text-soft)">${item.pinyin}</span> — ${item.ru}</div>
+        <div class="word-actions">
+          <button class="star-btn ${item.starred ? 'active' : ''}" title="В избранное">${item.starred ? '★' : '☆'}</button>
+          <button class="word-delete" title="Удалить">×</button>
+        </div>
+      `;
+
+      const textEl = row.querySelector('.word-text');
+      if (textEl) {
+        textEl.addEventListener('click', () => {
+          const orig = words[item._index];
+          if (orig) openWordCard(orig);
+        });
+      }
+
+      const starBtn = row.querySelector('.star-btn');
+      if (starBtn) {
+        starBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const orig = words[item._index];
+          if (!orig) return;
+          orig.starred = !orig.starred;
+          orig.updatedAt = Date.now();
+          saveWords();
+          renderWordsList();
+          loadWritingWord();
+          showFlashcard();
+        });
+      }
+
+      const delBtn = row.querySelector('.word-delete');
+      if (delBtn) {
+        delBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const orig = words[item._index];
+          if (!orig) return;
+          if (!confirm(`Удалить слово «${orig.hanzi} — ${orig.ru}»?`)) return;
+          words.splice(item._index, 1);
+          saveWords();
+          refreshAllAfterDataChange();
+        });
+      }
+
+      wordsWrap.appendChild(row);
+    });
+
+    groupDiv.appendChild(wordsWrap);
+    wordsList.appendChild(groupDiv);
   });
 
-  wordsList.querySelectorAll('.word-delete').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const idx = Number(btn.dataset.index);
-      const targetWord = words[idx];
-      if (!targetWord) return;
-      const ok = confirm(`Удалить слово «${targetWord.hanzi} — ${targetWord.ru}»?`);
-      if (!ok) return;
+  if (infoEl) {
+    infoEl.textContent = q ? `Найдено: ${totalFound} из ${words.length}` : '';
+  }
+}
 
-      words.splice(idx, 1);
-      saveWords();
-      refreshAllAfterDataChange();
-    });
-  });
+const wordsSearchInput = document.getElementById('words-search-input');
+if (wordsSearchInput) {
+  wordsSearchInput.addEventListener('input', renderWordsList);
 }
 
 if (addForm) {
   addForm.addEventListener('submit', e => {
     e.preventDefault();
+
+    const topic = document.getElementById('input-topic').value.trim() || 'Без темы';
+    const hanzi = document.getElementById('input-hanzi').value.trim();
+    const pinyinRaw = document.getElementById('input-pinyin').value.trim();
+    const ru = document.getElementById('input-ru').value.trim();
+    const usage = document.getElementById('input-usage').value.trim();
+    const examplesRaw = document.getElementById('input-examples').value.trim();
+
     const newWord = normalizeWord({
-      topic: document.getElementById('input-topic').value.trim() || 'Без темы',
-      hanzi: document.getElementById('input-hanzi').value.trim(),
-      pinyin: convertNumberedPinyin(document.getElementById('input-pinyin').value.trim()),
-      ru: document.getElementById('input-ru').value.trim(),
-      usage: document.getElementById('input-usage').value.trim(),
-      examples: convertNumberedPinyin(document.getElementById('input-examples').value.trim())
+      topic,
+      hanzi,
+      pinyin: convertNumberedPinyin(pinyinRaw),
+      ru,
+      usage,
+      examples: convertNumberedPinyin(examplesRaw)
     }, words.length);
 
     words.push(newWord);
@@ -1543,15 +1472,10 @@ if (addForm) {
 }
 
 // ================== ВКЛАДКА "ПРОГРЕСС" ==================
-const statTotal = document.getElementById('stat-total');
-const statDue = document.getElementById('stat-due');
-const statMastered = document.getElementById('stat-mastered');
-const progressList = document.getElementById('progress-list');
-const topicProgressList = document.getElementById('topic-progress-list');
-
 function renderTopicProgress() {
-  if (!topicProgressList) return;
-  topicProgressList.innerHTML = '';
+  const container = document.getElementById('topic-progress-list');
+  if (!container) return;
+  container.innerHTML = '';
 
   const grouped = {};
   words.forEach(w => {
@@ -1561,6 +1485,11 @@ function renderTopicProgress() {
   });
 
   const topics = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'ru'));
+
+  if (!topics.length) {
+    container.innerHTML = '<p class="hint">Пока нет тем.</p>';
+    return;
+  }
 
   topics.forEach(topic => {
     const list = grouped[topic];
@@ -1576,27 +1505,28 @@ function renderTopicProgress() {
         <div class="topic-progress-fill ${avg >= 85 ? 'good' : ''}" style="width:${avg}%"></div>
       </div>
     `;
-    topicProgressList.appendChild(item);
+    container.appendChild(item);
   });
 }
 
 function renderProgressList() {
   updateDailyStatus();
   renderTopicProgress();
-  if (!progressList) return;
+
+  const statTotal = document.getElementById('stat-total');
+  const statDue = document.getElementById('stat-due');
+  const statMastered = document.getElementById('stat-mastered');
+  const listEl = document.getElementById('progress-list');
+  if (!listEl) return;
 
   const now = Date.now();
-  const total = words.length;
-  const dueCount = words.filter(w => w.reps === 0 || w.dueDate <= now).length;
-  const masteredCount = words.filter(w => w.mastery >= 85).length;
+  if (statTotal) statTotal.textContent = words.length;
+  if (statDue) statDue.textContent = words.filter(w => w.reps === 0 || w.dueDate <= now).length;
+  if (statMastered) statMastered.textContent = words.filter(w => (w.mastery || 0) >= 85).length;
 
-  if (statTotal) statTotal.textContent = total;
-  if (statDue) statDue.textContent = dueCount;
-  if (statMastered) statMastered.textContent = masteredCount;
-
-  progressList.innerHTML = '';
-  if (!total) {
-    progressList.innerHTML = '<p class="hint">Пока нет слов для отображения прогресса.</p>';
+  listEl.innerHTML = '';
+  if (!words.length) {
+    listEl.innerHTML = '<p class="hint">Пока нет слов.</p>';
     return;
   }
 
@@ -1625,10 +1555,10 @@ function renderProgressList() {
         <button class="reset-btn" data-id="${w.id}">Сбросить</button>
       </div>
     `;
-    progressList.appendChild(item);
+    listEl.appendChild(item);
   });
 
-  progressList.querySelectorAll('.reset-btn').forEach(btn => {
+  listEl.querySelectorAll('.reset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const target = words.find(w => w.id === btn.dataset.id);
       if (!target) return;
@@ -1754,6 +1684,7 @@ function pushUndoSnapshot() {
   undoStack.push(snap);
   if (undoStack.length > MAX_HISTORY) undoStack.shift();
   redoStack = [];
+  updateUndoRedoButtons();
 }
 
 function updateUndoRedoButtons() {
@@ -1767,20 +1698,20 @@ function getPos(e) {
 }
 
 function updateNotesToolbarUI() {
-  if (!toolSave) return;
-  if (editingNoteIdx !== null) {
-    toolSave.textContent = 'Обновить';
-    if (toolCancel) toolCancel.classList.remove('hidden');
-  } else {
-    toolSave.textContent = 'Сохранить';
-    if (toolCancel) toolCancel.classList.add('hidden');
+  if (toolSave) {
+    if (editingNoteIdx !== null) {
+      toolSave.textContent = 'Обновить';
+      if (toolCancel) toolCancel.classList.remove('hidden');
+    } else {
+      toolSave.textContent = 'Сохранить';
+      if (toolCancel) toolCancel.classList.add('hidden');
+    }
   }
   updateUndoRedoButtons();
 }
 
 if (canvas && ctx) {
   canvas.addEventListener('pointerdown', e => {
-    // Если уже есть другое касание -> отменяем рисование и даём прокрутку странице
     if (activePointerId !== null && activePointerId !== e.pointerId) {
       multiTouchScroll = true;
       drawing = false;
@@ -1829,7 +1760,7 @@ if (canvas && ctx) {
       drawing = false;
       activePointerId = null;
     }
-    if (multiTouchScroll && e.pointerId !== activePointerId) {
+    if (multiTouchScroll) {
       setTimeout(() => {
         multiTouchScroll = false;
         canvas.classList.remove('allow-scroll');
@@ -1977,8 +1908,7 @@ function renderNotes() {
   savedNotesDiv.querySelectorAll('.note-delete').forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
-      const ok = confirm('Удалить эту заметку?');
-      if (!ok) return;
+      if (!confirm('Удалить эту заметку?')) return;
 
       notes.splice(idx, 1);
       if (editingNoteIdx === idx) {
@@ -2062,18 +1992,18 @@ if (toolCancel) {
   });
 }
 
-// ================== РЕГИСТРАЦИЯ SERVICE WORKER ==================
+// ================== SERVICE WORKER ==================
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' });
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshing) return;
-        if (sessionStorage.getItem('hanzi_sw_reloaded_v7')) return;
+        if (sessionStorage.getItem('hanzi_sw_reloaded_v9')) return;
         refreshing = true;
-        sessionStorage.setItem('hanzi_sw_reloaded_v7', '1');
+        sessionStorage.setItem('hanzi_sw_reloaded_v9', '1');
         window.location.reload();
       });
     } catch (e) {}
@@ -2083,18 +2013,16 @@ if ('serviceWorker' in navigator) {
 // ================== ИНИЦИАЛИЗАЦИЯ ==================
 window.addEventListener('resize', () => {
   try { resizeCanvas(); } catch (e) {}
-  if (typeof fcMode !== 'undefined' && fcMode === 3) {
-    try { renderFlashcardWriting(); } catch (e) {}
-  }
 });
-try { resizeCanvas(); } catch (e) {}
 
 populateTopicSelects();
 populateNotesFolders();
-updateNotesToolbarUI();
-
-try { loadWritingWord(); } catch (e) { console.error(e); }
-try { showFlashcard(); } catch (e) { console.error(e); }
-try { renderWordsList(); } catch (e) { console.error(e); }
-try { renderProgressList(); } catch (e) { console.error(e); }
-try { renderNotes(); } catch (e) { console.error(e); }
+renderWordsList();
+renderProgressList();
+updateDailyStatus();
+loadWritingWord();
+showFlashcard();
+renderNotes();
+renderSavedStories();
+renderCurrentOutput();
+try { resizeCanvas(); } catch (e) {}

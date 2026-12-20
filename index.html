@@ -4,10 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   <title>汉字 — Тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=9">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ede4d3">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,86 +18,73 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3/dist/index.js"></script>
 </head>
-<body data-theme="beige" data-font="md">
+<body data-theme="beige">
   <div class="app">
     <header class="header">
-      <div class="header-top">
-        <div>
-          <h1>汉字</h1>
-          <p class="subtitle">Тренажёр иероглифов</p>
-        </div>
-        <div class="header-settings">
-          <select id="theme-select" class="mini-select" title="Тема">
-            <option value="beige">Бежевая</option>
-            <option value="dark">Тёмная</option>
-            <option value="pink">Розовая</option>
-            <option value="blue">Голубая</option>
-          </select>
-          <select id="font-size-select" class="mini-select" title="Размер шрифта">
-            <option value="sm">Шрифт 90%</option>
-            <option value="md" selected>Шрифт 100%</option>
-            <option value="lg">Шрифт 115%</option>
-          </select>
-        </div>
+      <div>
+        <h1>汉字</h1>
+        <p class="subtitle">Тренажёр иероглифов</p>
       </div>
+      <select id="theme-select" class="mini-select" title="Тема">
+        <option value="beige">Бежевая</option>
+        <option value="dark">Тёмная</option>
+        <option value="pink">Розовая</option>
+        <option value="blue">Голубая</option>
+      </select>
     </header>
 
     <nav class="menu">
       <button class="menu-btn active" data-screen="writing">Письмо</button>
       <button class="menu-btn" data-screen="flashcards">Карточки</button>
+      <button class="menu-btn" data-screen="ai-text">Текст</button>
       <button class="menu-btn" data-screen="words">Слова</button>
       <button class="menu-btn" data-screen="progress">Прогресс</button>
       <button class="menu-btn" data-screen="notes">Заметки</button>
     </nav>
 
     <main class="content">
-      <!-- ЭКРАН 1: ПИСЬМО -->
+      <!-- ПИСЬМО -->
       <section id="screen-writing" class="screen active">
-        <div class="filter-panel">
-          <div class="filter-row">
-            <select id="write-topic-filter" class="filter-select"></select>
-            <button type="button" id="btn-write-prev-topic" class="icon-nav-btn" title="Предыдущий урок">◀</button>
-            <button type="button" id="btn-write-next-topic" class="icon-nav-btn" title="Следующий урок">▶</button>
-          </div>
-          <div class="filter-row">
-            <select id="write-hsk-filter" class="filter-select">
-              <option value="">Все HSK</option>
-              <option value="HSK1">HSK1</option>
-              <option value="HSK2">HSK2</option>
-              <option value="HSK3">HSK3</option>
-              <option value="HSK4">HSK4</option>
-              <option value="HSK5">HSK5</option>
-              <option value="HSK6">HSK6</option>
-              <option value="none">Без HSK</option>
-            </select>
-            <select id="write-extra-filter" class="filter-select">
-              <option value="all">Все слова</option>
-              <option value="starred">★ Избранные</option>
-              <option value="hard">Трудные (&lt;50%)</option>
-            </select>
-          </div>
-          <div class="filter-row options-row">
-            <label class="checkbox-label">
+        <details class="fold-panel">
+          <summary>Фильтры и режим <span class="fold-meta" id="write-filter-summary">все слова</span></summary>
+          <div class="filter-panel">
+            <div class="filter-row">
+              <select id="write-topic-filter" class="filter-select"></select>
+              <button type="button" id="btn-write-prev-topic" class="icon-nav-btn">◀</button>
+              <button type="button" id="btn-write-next-topic" class="icon-nav-btn">▶</button>
+            </div>
+            <div class="filter-row">
+              <select id="write-hsk-filter" class="filter-select">
+                <option value="">Все HSK</option>
+                <option value="HSK1">HSK1</option>
+                <option value="HSK2">HSK2</option>
+                <option value="HSK3">HSK3</option>
+                <option value="HSK4">HSK4</option>
+                <option value="HSK5">HSK5</option>
+                <option value="HSK6">HSK6</option>
+                <option value="none">Без HSK</option>
+              </select>
+              <select id="write-extra-filter" class="filter-select">
+                <option value="all">Все слова</option>
+                <option value="starred">★ Избранные</option>
+                <option value="hard">Трудные (&lt;50%)</option>
+              </select>
+            </div>
+            <label class="switch">
               <input type="checkbox" id="write-outline-toggle">
-              Прописи (контур)
+              <span class="switch-slider"></span>
+              <span class="switch-label">Прописи (контур)</span>
             </label>
-            <select id="writing-size-select" class="mini-select">
-              <option value="180">Поле 180</option>
-              <option value="220">Поле 220</option>
-              <option value="240" selected>Поле 240</option>
-              <option value="280">Поле 280</option>
-              <option value="310">Поле 310</option>
-            </select>
           </div>
-          <div class="daily-status" id="write-daily-status"></div>
-        </div>
+        </details>
 
+        <div class="daily-status" id="write-daily-status"></div>
         <div class="word-prompt-wrap">
           <div class="word-prompt" id="word-prompt">…</div>
         </div>
         <div class="pinyin-reveal" id="pinyin-reveal"></div>
         <div class="writing-area" id="writing-area">
-          <div class="writing-box" id="writing-box">
+          <div class="writing-box">
             <svg class="writing-grid" viewBox="0 0 240 240" preserveAspectRatio="none">
               <line x1="120" y1="0" x2="120" y2="240"></line>
               <line x1="0" y1="120" x2="240" y2="120"></line>
@@ -117,38 +102,41 @@
         </div>
       </section>
 
-      <!-- ЭКРАН 2: КАРТОЧКИ -->
+      <!-- КАРТОЧКИ -->
       <section id="screen-flashcards" class="screen">
-        <div class="filter-panel">
-          <div class="filter-row">
-            <select id="fc-topic-filter" class="filter-select"></select>
-            <button type="button" id="btn-fc-prev-topic" class="icon-nav-btn" title="Предыдущий урок">◀</button>
-            <button type="button" id="btn-fc-next-topic" class="icon-nav-btn" title="Следующий урок">▶</button>
+        <details class="fold-panel">
+          <summary>Фильтры <span class="fold-meta" id="fc-filter-summary">все слова</span></summary>
+          <div class="filter-panel">
+            <div class="filter-row">
+              <select id="fc-topic-filter" class="filter-select"></select>
+              <button type="button" id="btn-fc-prev-topic" class="icon-nav-btn">◀</button>
+              <button type="button" id="btn-fc-next-topic" class="icon-nav-btn">▶</button>
+            </div>
+            <div class="filter-row">
+              <select id="fc-hsk-filter" class="filter-select">
+                <option value="">Все HSK</option>
+                <option value="HSK1">HSK1</option>
+                <option value="HSK2">HSK2</option>
+                <option value="HSK3">HSK3</option>
+                <option value="HSK4">HSK4</option>
+                <option value="HSK5">HSK5</option>
+                <option value="HSK6">HSK6</option>
+                <option value="none">Без HSK</option>
+              </select>
+              <select id="fc-extra-filter" class="filter-select">
+                <option value="all">Все слова</option>
+                <option value="starred">★ Избранные</option>
+                <option value="hard">Трудные (&lt;50%)</option>
+              </select>
+            </div>
           </div>
-          <div class="filter-row">
-            <select id="fc-hsk-filter" class="filter-select">
-              <option value="">Все HSK</option>
-              <option value="HSK1">HSK1</option>
-              <option value="HSK2">HSK2</option>
-              <option value="HSK3">HSK3</option>
-              <option value="HSK4">HSK4</option>
-              <option value="HSK5">HSK5</option>
-              <option value="HSK6">HSK6</option>
-              <option value="none">Без HSK</option>
-            </select>
-            <select id="fc-extra-filter" class="filter-select">
-              <option value="all">Все слова</option>
-              <option value="starred">★ Избранные</option>
-              <option value="hard">Трудные (&lt;50%)</option>
-            </select>
-          </div>
-          <div class="daily-status" id="fc-daily-status"></div>
-        </div>
+        </details>
 
+        <div class="daily-status" id="fc-daily-status"></div>
         <div class="mode-switch">
-          <button class="mode-btn active" data-mode="1">汉字 → Пиньинь → RU</button>
-          <button class="mode-btn" data-mode="2">RU → 汉字 → Пиньинь</button>
-          <button class="mode-btn" data-mode="3"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg> Слух → Написать</button>
+          <button class="mode-btn active" data-mode="1">汉字 → Пиньинь</button>
+          <button class="mode-btn" data-mode="2">RU → 汉字</button>
+          <button class="mode-btn" data-mode="3"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg> Слух</button>
         </div>
 
         <div class="flashcard" id="flashcard">
@@ -175,7 +163,7 @@
           </div>
         </div>
 
-        <div class="controls" id="fc-controls">
+        <div class="controls">
           <button id="btn-fc-dont-know" class="btn-secondary">Не знаю</button>
           <button id="btn-fc-know">Знаю</button>
           <button id="btn-fc-mistake" class="btn-secondary hidden">Ошиблась</button>
@@ -183,127 +171,167 @@
         </div>
       </section>
 
-      <!-- ЭКРАН 3: МОИ СЛОВА + СИНХРОНИЗАЦИЯ -->
-      <section id="screen-words" class="screen">
-        <div class="sync-panel">
-          <h2 class="section-title">Синхронизация (телефон ↔ ПК)</h2>
-          <p class="hint" style="text-align:left; margin:0 0 8px;">
-            Работает через <strong>GitHub Gist</strong> без VPN. Вставь ID гиста и GitHub-токен одинаково на всех устройствах.
-          </p>
-          <div class="sync-row">
-            <input type="text" id="sync-bin-id" placeholder="Gist ID (например, a1b2c3... )">
-            <input type="password" id="sync-api-key" placeholder="GitHub Token (ghp_... или github_pat_...)">
-          </div>
-          <div class="sync-actions">
-            <button id="btn-sync-now" class="btn-primary small">Синхронизировать</button>
-            <button id="btn-save-keys" class="tool-btn">Сохранить ключи</button>
-            <button id="btn-export-json" class="tool-btn">Экспорт JSON</button>
-            <label class="tool-btn file-label">
-              Импорт JSON
-              <input type="file" id="import-json-input" accept=".json,application/json" hidden>
-            </label>
-          </div>
-
-          <div class="paste-import">
-            <textarea id="json-paste-area" rows="2" placeholder='Вставь сюда JSON: {"words": [...]} или [...]'></textarea>
-            <button id="btn-import-paste" class="btn-primary small" type="button">Импортировать JSON-текст</button>
-          </div>
-
-          <div class="paste-import">
-            <input type="text" id="simple-import-topic" placeholder="Тема для импорта строк (например, Импорт)" list="topics-list">
-            <textarea id="simple-import-area" rows="3" placeholder="По одной строке: 现在 xiànzài сейчас&#10;Или через разделитель: 现在 | xiànzài | сейчас&#10;Или: 现在 - xiànzài - сейчас"></textarea>
-            <button id="btn-import-simple" class="btn-primary small" type="button">Импортировать строки</button>
-          </div>
-
-          <div class="sync-status" id="sync-status"></div>
-        </div>
-
-        <h2 class="section-title" style="margin-top: 20px;">Добавить слово / правило</h2>
-        <form id="add-word-form" class="word-form">
-          <label>Тема (папка)
-            <input type="text" id="input-topic" list="topics-list" placeholder="Например: L1-9 Который сейчас час" required>
-            <datalist id="topics-list"></datalist>
-          </label>
-          <label>Иероглиф / выражение
-            <input type="text" id="input-hanzi" placeholder="Например: 现在 или 名词谓语句" required>
-          </label>
-          <label>Пиньинь (можно цифрами: ni3 hao3)
-            <input type="text" id="input-pinyin" placeholder="nǐ hǎo / de или ni3 hao3" required>
-            <div class="tone-bar" id="tone-bar">
-              <button type="button" data-tone="ā">ā</button>
-              <button type="button" data-tone="á">á</button>
-              <button type="button" data-tone="ǎ">ǎ</button>
-              <button type="button" data-tone="à">à</button>
-              <button type="button" data-tone="ē">ē</button>
-              <button type="button" data-tone="é">é</button>
-              <button type="button" data-tone="ě">ě</button>
-              <button type="button" data-tone="è">è</button>
-              <button type="button" data-tone="ī">ī</button>
-              <button type="button" data-tone="í">í</button>
-              <button type="button" data-tone="ǐ">ǐ</button>
-              <button type="button" data-tone="ì">ì</button>
-              <button type="button" data-tone="ō">ō</button>
-              <button type="button" data-tone="ó">ó</button>
-              <button type="button" data-tone="ǒ">ǒ</button>
-              <button type="button" data-tone="ò">ò</button>
-              <button type="button" data-tone="ū">ū</button>
-              <button type="button" data-tone="ú">ú</button>
-              <button type="button" data-tone="ǔ">ǔ</button>
-              <button type="button" data-tone="ù">ù</button>
-              <button type="button" data-tone="ǖ">ǖ</button>
-              <button type="button" data-tone="ǘ">ǘ</button>
-              <button type="button" data-tone="ǚ">ǚ</button>
-              <button type="button" data-tone="ǜ">ǜ</button>
-              <button type="button" data-tone="ü">ü</button>
+      <!-- ТЕКСТ (ИИ / ИСТОРИИ / ДИАЛОГИ) -->
+      <section id="screen-ai-text" class="screen">
+        <details class="fold-panel" open>
+          <summary>Генератор текста</summary>
+          <div class="ai-panel">
+            <div class="ai-format-row">
+              <label class="radio-pill">
+                <input type="radio" name="ai-format" value="story" checked>
+                <span>История (10 глав)</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="ai-format" value="dialogue">
+                <span>Диалог</span>
+              </label>
             </div>
-          </label>
-          <label>Перевод на русский
-            <input type="text" id="input-ru" placeholder="сейчас" required>
-          </label>
-          <label>Значение и случаи употребления
-            <textarea id="input-usage" rows="2" placeholder="Грамматика, оттенки смысла..."></textarea>
-          </label>
-          <label>Примеры предложений
-            <textarea id="input-examples" rows="3" placeholder="现在几点了？(Xiànzài jǐ diǎn le?) — Который сейчас час?"></textarea>
-          </label>
-          <button type="submit" class="btn-primary">Сохранить слово</button>
-        </form>
 
-        <h2 class="section-title" style="margin-top: 24px;">Мои списки</h2>
+            <div class="ai-source-row">
+              <select id="ai-source-select" class="filter-select">
+                <option value="ai">ИИ (онлайн)</option>
+                <option value="local">Из моих слов (офлайн)</option>
+              </select>
+            </div>
+
+            <div class="ai-topics-header">
+              <span class="detail-label" style="margin:0;">Основные темы (можно несколько):</span>
+              <button type="button" id="ai-topics-all" class="tiny-link-btn">Выбрать все</button>
+              <button type="button" id="ai-topics-none" class="tiny-link-btn">Снять</button>
+            </div>
+            <div id="ai-topics-checkboxes" class="ai-topics-grid"></div>
+
+            <div class="ai-switches">
+              <label class="switch">
+                <input type="checkbox" id="ai-pinyin-toggle" checked>
+                <span class="switch-slider"></span>
+                <span class="switch-label">Пиньинь над иероглифами</span>
+              </label>
+              <label class="switch">
+                <input type="checkbox" id="ai-ru-toggle" checked>
+                <span class="switch-slider"></span>
+                <span class="switch-label">Перевод под каждой строкой</span>
+              </label>
+            </div>
+
+            <div class="controls" style="margin-top: 4px;">
+              <button type="button" id="btn-generate-text" class="btn-primary">✨ Составить</button>
+              <button type="button" id="btn-clear-text" class="btn-secondary">Очистить</button>
+            </div>
+            <div class="ai-status" id="ai-status"></div>
+          </div>
+        </details>
+
+        <div id="ai-current-output" class="ai-text-output"></div>
+
+        <h2 class="section-title" style="margin-top: 18px;">Сохранённые истории и диалоги</h2>
+        <div id="ai-saved-list" class="ai-saved-list"></div>
+      </section>
+
+      <!-- СЛОВА -->
+      <section id="screen-words" class="screen">
+        <details class="fold-panel">
+          <summary>Добавить слово / правило</summary>
+          <form id="add-word-form" class="word-form" style="margin-top:10px;">
+            <label>Тема (папка)
+              <input type="text" id="input-topic" list="topics-list" placeholder="Например: L1-9" required>
+              <datalist id="topics-list"></datalist>
+            </label>
+            <label>Иероглиф / выражение
+              <input type="text" id="input-hanzi" placeholder="现在" required>
+            </label>
+            <label>Пиньинь (можно цифрами: ni3 hao3)
+              <input type="text" id="input-pinyin" placeholder="nǐ hǎo / ni3 hao3" required>
+              <div class="tone-bar" id="tone-bar">
+                <button type="button" data-tone="ā">ā</button><button type="button" data-tone="á">á</button>
+                <button type="button" data-tone="ǎ">ǎ</button><button type="button" data-tone="à">à</button>
+                <button type="button" data-tone="ē">ē</button><button type="button" data-tone="é">é</button>
+                <button type="button" data-tone="ě">ě</button><button type="button" data-tone="è">è</button>
+                <button type="button" data-tone="ī">ī</button><button type="button" data-tone="í">í</button>
+                <button type="button" data-tone="ǐ">ǐ</button><button type="button" data-tone="ì">ì</button>
+                <button type="button" data-tone="ō">ō</button><button type="button" data-tone="ó">ó</button>
+                <button type="button" data-tone="ǒ">ǒ</button><button type="button" data-tone="ò">ò</button>
+                <button type="button" data-tone="ū">ū</button><button type="button" data-tone="ú">ú</button>
+                <button type="button" data-tone="ǔ">ǔ</button><button type="button" data-tone="ù">ù</button>
+                <button type="button" data-tone="ǖ">ǖ</button><button type="button" data-tone="ǘ">ǘ</button>
+                <button type="button" data-tone="ǚ">ǚ</button><button type="button" data-tone="ǜ">ǜ</button>
+                <button type="button" data-tone="ü">ü</button>
+              </div>
+            </label>
+            <label>Перевод
+              <input type="text" id="input-ru" placeholder="сейчас" required>
+            </label>
+            <label>Употребление
+              <textarea id="input-usage" rows="2" placeholder="HSK1, грамматика..."></textarea>
+            </label>
+            <label>Примеры
+              <textarea id="input-examples" rows="2" placeholder="现在几点了？ — Который час?"></textarea>
+            </label>
+            <button type="submit" class="btn-primary">Сохранить</button>
+          </form>
+        </details>
+
+        <details class="fold-panel">
+          <summary>Синхронизация и импорт</summary>
+          <div class="sync-panel" style="margin-top:10px;">
+            <div class="sync-row">
+              <input type="text" id="sync-bin-id" placeholder="Gist ID">
+              <input type="password" id="sync-api-key" placeholder="GitHub Token (ghp_...)">
+            </div>
+            <div class="sync-actions">
+              <button id="btn-sync-now" class="btn-primary small">Синхронизировать</button>
+              <button id="btn-save-keys" class="tool-btn">Сохранить ключи</button>
+              <button id="btn-export-json" class="tool-btn">Экспорт JSON</button>
+              <label class="tool-btn file-label">
+                Импорт JSON
+                <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+              </label>
+            </div>
+            <details class="sub-fold">
+              <summary>Импорт строк / JSON-текстом</summary>
+              <div class="paste-import">
+                <textarea id="json-paste-area" rows="2" placeholder='JSON: {"words": [...]}'></textarea>
+                <button id="btn-import-paste" class="btn-primary small" type="button">Импорт JSON-текста</button>
+              </div>
+              <div class="paste-import">
+                <input type="text" id="simple-import-topic" placeholder="Тема (например, Импорт)" list="topics-list">
+                <textarea id="simple-import-area" rows="2" placeholder="现在 xiànzài сейчас"></textarea>
+                <button id="btn-import-simple" class="btn-primary small" type="button">Импорт строк</button>
+              </div>
+            </details>
+            <div class="sync-status" id="sync-status"></div>
+          </div>
+        </details>
+
+        <h2 class="section-title" style="margin-top: 16px;">Мои списки</h2>
+        <div class="words-search-panel">
+          <input type="text" id="words-search-input" placeholder="Поиск по папке, иероглифу, пиньиню, переводу...">
+          <div class="search-info" id="words-search-info"></div>
+        </div>
         <div id="words-list" class="words-list"></div>
       </section>
 
-      <!-- ЭКРАН 4: ПРОГРЕСС / РЕЙТИНГ -->
+      <!-- ПРОГРЕСС -->
       <section id="screen-progress" class="screen">
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-num" id="stat-total">0</div>
-            <div class="stat-label">Всего слов</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num" id="stat-due">0</div>
-            <div class="stat-label">К повторению</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-num" id="stat-mastered">0</div>
-            <div class="stat-label">Освоено</div>
-          </div>
+          <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Всего</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-due">0</div><div class="stat-label">К повтору</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-mastered">0</div><div class="stat-label">Освоено</div></div>
         </div>
 
-        <h2 class="section-title">Прогресс по темам</h2>
-        <div id="topic-progress-list" class="topic-progress-list"></div>
+        <details class="fold-panel" open>
+          <summary>Прогресс по темам</summary>
+          <div id="topic-progress-list" class="topic-progress-list" style="margin-top:8px;"></div>
+        </details>
 
-        <h2 class="section-title" style="margin-top: 18px;">Рейтинг изученности</h2>
-        <p class="hint" style="text-align:left; margin-top:0;">
-          Сверху — слова, которые требуют больше внимания. Уровень растёт от ответов «Знаю»/правильного письма, а ошибки и «Не знаю» снижают его.
-        </p>
+        <h2 class="section-title" style="margin-top: 16px;">Рейтинг изученности</h2>
         <div id="progress-list" class="progress-list"></div>
       </section>
 
-      <!-- ЭКРАН 5: ЗАМЕТКИ -->
+      <!-- ЗАМЕТКИ -->
       <section id="screen-notes" class="screen">
         <div class="notes-top-row">
-          <input type="text" id="note-folder-input" list="notes-folders-list" placeholder="Папка / урок заметки (например, L1-7)">
+          <input type="text" id="note-folder-input" list="notes-folders-list" placeholder="Папка заметки">
           <datalist id="notes-folders-list"></datalist>
           <select id="notes-folder-filter" class="filter-select"></select>
         </div>
@@ -319,12 +347,12 @@
         </div>
 
         <div class="notes-style-row">
-          <div class="color-palette" id="note-color-bar">
-            <button type="button" class="color-dot active" data-color="#4a3f33" style="background:#4a3f33" title="Тёмный"></button>
-            <button type="button" class="color-dot" data-color="#d9534f" style="background:#d9534f" title="Красный"></button>
-            <button type="button" class="color-dot" data-color="#2e6da4" style="background:#2e6da4" title="Синий"></button>
+          <div class="color-palette">
+            <button type="button" class="color-dot active" data-color="#4a3f33" style="background:#4a3f33"></button>
+            <button type="button" class="color-dot" data-color="#d9534f" style="background:#d9534f"></button>
+            <button type="button" class="color-dot" data-color="#2e6da4" style="background:#2e6da4"></button>
           </div>
-          <select id="note-size-select" class="mini-select" title="Толщина">
+          <select id="note-size-select" class="mini-select">
             <option value="3">Тонко</option>
             <option value="5" selected>Средне</option>
             <option value="8">Толсто</option>
@@ -334,50 +362,56 @@
         <div class="canvas-wrap">
           <canvas id="notes-canvas"></canvas>
         </div>
-
-        <p class="hint">Рисуй стилусом или пальцем. Два пальца на холсте — прокрутка страницы.</p>
-
+        <p class="hint">Два пальца на холсте — прокрутка.</p>
         <div id="saved-notes" class="saved-notes"></div>
       </section>
     </main>
   </div>
 
-  <!-- МОДАЛЬНАЯ КАРТОЧКА СЛОВА -->
+  <!-- КАРТОЧКА СЛОВА -->
   <div id="word-card-modal" class="modal-overlay hidden">
     <div class="word-card">
-      <button type="button" id="wc-close" class="modal-close" title="Закрыть">×</button>
+      <button type="button" id="wc-close" class="modal-close">×</button>
       <div class="wc-top-line">
         <div class="wc-topic" id="wc-topic"></div>
-        <button type="button" id="wc-star" class="star-btn" title="В избранное">☆</button>
+        <button type="button" id="wc-star" class="star-btn">☆</button>
       </div>
       <div class="wc-header">
-        <div class="wc-main-info">
+        <div>
           <div class="wc-hanzi" id="wc-hanzi"></div>
           <div class="wc-pinyin" id="wc-pinyin"></div>
         </div>
-                <button type="button" id="wc-audio" class="audio-btn" title="Прослушать"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
+        <button type="button" id="wc-audio" class="audio-btn"><svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
       </div>
       <div class="wc-ru" id="wc-ru"></div>
-
       <div class="wc-writing-section hidden" id="wc-writing-section">
         <div class="wc-writing-head">
-          <span class="detail-label" style="margin-bottom:0;">Порядок черт</span>
+          <span class="detail-label" style="margin:0;">Порядок черт</span>
           <button type="button" id="wc-replay-writing" class="wc-replay-btn">Повторить</button>
         </div>
         <div id="wc-writing-preview" class="wc-writing-preview"></div>
       </div>
-
       <div class="detail-block">
-        <div class="detail-label">Значение и употребление</div>
+        <div class="detail-label">Употребление</div>
         <div class="detail-text" id="wc-usage"></div>
       </div>
       <div class="detail-block">
         <div class="detail-label">Примеры</div>
-        <div class="detail-text examples" id="wc-examples"></div>
+        <div class="detail-text" id="wc-examples"></div>
       </div>
     </div>
   </div>
 
-  <script src="script.js?v=7"></script>
+  <!-- МИНИ-ПОДСКАЗКА -->
+  <div id="ai-word-popup" class="modal-overlay hidden">
+    <div class="word-card small-popup">
+      <button type="button" id="ai-popup-close" class="modal-close">×</button>
+      <div class="wc-hanzi" id="ai-popup-hanzi"></div>
+      <div class="wc-pinyin" id="ai-popup-pinyin"></div>
+      <div class="wc-ru" id="ai-popup-ru" style="margin:0;padding:0;border:none;"></div>
+    </div>
+  </div>
+
+  <script src="script.js?v=9"></script>
 </body>
 </html>

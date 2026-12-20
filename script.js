@@ -1,4 +1,4 @@
-// ================== ХРАНИЛИЩЕ ==================
+// ================== БЕЗОПАСНОЕ ХРАНИЛИЩЕ ==================
 function safeStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function safeStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
@@ -9,15 +9,16 @@ const SEED_KEY = 'hanzi_app_seed_v2';
 const THEME_KEY = 'hanzi_app_theme';
 const OUTLINE_KEY = 'hanzi_app_outline';
 const COLLAPSED_KEY = 'hanzi_app_collapsed_topics';
-const STORIES_KEY = 'hanzi_app_stories_v1';
-const DAY_MS = 86400000;
+const READER_CACHE_PREFIX = 'hanzi_reader_cache_';
+const READER_LEVEL_KEY = 'hanzi_reader_level';
+const DAY_MS = 24 * 60 * 60 * 1000;
 const GIST_FILENAME = 'hanzi-words.json';
 
 const defaultWords = [
-  { topic: "Приветствия", hanzi: "你好", pinyin: "nǐ hǎo", ru: "привет", usage: "Приветствие (HSK1).", examples: "你好！— Привет!" },
-  { topic: "Еда и напитки", hanzi: "吃", pinyin: "chī", ru: "есть, кушать", usage: "Глагол (HSK1).", examples: "吃饭 — есть еду." },
-  { topic: "Еда и напитки", hanzi: "水", pinyin: "shuǐ", ru: "вода", usage: "Сущ. (HSK1).", examples: "喝水 — пить воду." },
-  { topic: "Грамматика", hanzi: "的", pinyin: "de", ru: "частица определения", usage: "Принадлежность.", examples: "我的书 — моя книга." }
+  { topic: "Приветствия", hanzi: "你好", pinyin: "nǐ hǎo", ru: "привет", usage: "Стандартное приветствие (HSK1). 你 — ты, 好 — хороший.", examples: "你好！(nǐ hǎo) — Привет!\n你好吗？(nǐ hǎo ma?) — Как дела?" },
+  { topic: "Еда и напитки", hanzi: "吃", pinyin: "chī", ru: "есть, кушать", usage: "Глагол (HSK1). Используется для обозначения приёма пищи.", examples: "吃饭 (chī fàn) — есть еду / обедать\n我想吃面 (wǒ xiǎng chī miàn) — Я хочу поесть лапшу." },
+  { topic: "Еда и напитки", hanzi: "水", pinyin: "shuǐ", ru: "вода", usage: "Существительное (HSK1). Обычно с классификатором 杯 (bēi) — стакан.", examples: "一杯水 (yì bēi shuǐ) — один стакан воды\n喝水 (hē shuǐ) — пить воду." },
+  { topic: "Грамматика", hanzi: "的", pinyin: "de", ru: "частица принадлежности / определения", usage: "Ставится после определения перед существительным: чей-то, какой-то.", examples: "我的书 (wǒ de shū) — моя книга\n红色的苹果 (hóngsè de píngguǒ) — красное яблоко." }
 ];
 
 function normalizeWord(w, idx, isSeed = false) {
@@ -43,7 +44,9 @@ function normalizeWord(w, idx, isSeed = false) {
   };
 }
 
-function wordKey(w) { return ((w.hanzi || '').trim().toLowerCase() + '|' + (w.pinyin || '').trim().toLowerCase()); }
+function wordKey(w) {
+  return ((w.hanzi || '').trim().toLowerCase() + '|' + (w.pinyin || '').trim().toLowerCase());
+}
 
 function dedupeWordList(list) {
   const map = new Map();
@@ -86,7 +89,7 @@ function loadWords() {
 let words = loadWords();
 function saveWords(skipCloudPush = false) {
   safeStorageSet(STORAGE_KEY, JSON.stringify(words));
-  if (!skipCloudPush) scheduleCloudPush();
+  if (!skipCloudPush && typeof scheduleCloudPush === 'function') scheduleCloudPush();
 }
 saveWords(true);
 
@@ -94,7 +97,9 @@ saveWords(true);
 function getCssVar(name, fallback) {
   try { return getComputedStyle(document.body).getPropertyValue(name).trim() || fallback; } catch (e) { return fallback; }
 }
-function extractHanzi(str) { return [...(str || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch)); }
+function extractHanzi(str) {
+  return [...(str || '')].filter(ch => /[\u4e00-\u9fff]/.test(ch));
+}
 function autoPinyin(text) {
   if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
     try { return pinyinPro.pinyin(text, { toneType: 'symbol', type: 'string' }) || ''; } catch (e) {}
@@ -121,6 +126,7 @@ function convertNumberedPinyin(str) {
     return rep ? word.slice(0, idx) + rep + word.slice(idx + 1) : word;
   });
 }
+
 function playHanziAudio(text) {
   if (!text || !('speechSynthesis' in window)) return;
   try {
@@ -138,6 +144,8 @@ function applyTheme(theme) {
   safeStorageSet(THEME_KEY, theme);
   const sel = document.getElementById('theme-select');
   if (sel) sel.value = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getCssVar('--beige-mid', '#ede4d3'));
 }
 const themeSelect = document.getElementById('theme-select');
 if (themeSelect) {
@@ -172,9 +180,7 @@ function filterWordList(list, topicVal, hskVal, extraVal) {
 }
 function updateFilterSummary() {
   const mk = (tSel, hSel, eSel) => {
-    const t = tSel ? tSel.value : '';
-    const h = hSel ? hSel.value : '';
-    const e = eSel ? eSel.value : 'all';
+    const t = tSel ? tSel.value : '', h = hSel ? hSel.value : '', e = eSel ? eSel.value : 'all';
     if (!t && !h && e === 'all') return 'все слова';
     const parts = [];
     if (t) parts.push(t);
@@ -185,16 +191,8 @@ function updateFilterSummary() {
   };
   const ws = document.getElementById('write-filter-summary');
   const fs = document.getElementById('fc-filter-summary');
-  if (ws) ws.textContent = mk(
-    document.getElementById('write-topic-filter'),
-    document.getElementById('write-hsk-filter'),
-    document.getElementById('write-extra-filter')
-  );
-  if (fs) fs.textContent = mk(
-    document.getElementById('fc-topic-filter'),
-    document.getElementById('fc-hsk-filter'),
-    document.getElementById('fc-extra-filter')
-  );
+  if (ws) ws.textContent = mk(document.getElementById('write-topic-filter'), document.getElementById('write-hsk-filter'), document.getElementById('write-extra-filter'));
+  if (fs) fs.textContent = mk(document.getElementById('fc-topic-filter'), document.getElementById('fc-hsk-filter'), document.getElementById('fc-extra-filter'));
 }
 function updateDailyStatus() {
   const now = Date.now();
@@ -220,19 +218,6 @@ function populateTopicSelects() {
     });
     sel.value = topics.includes(prev) ? prev : '';
   });
-
-  // Чекбоксы тем в генераторе текста
-  const box = document.getElementById('ai-topics-checkboxes');
-  if (box) {
-    const checked = new Set(Array.from(box.querySelectorAll('input:checked')).map(i => i.value));
-    box.innerHTML = '';
-    topics.forEach(t => {
-      const label = document.createElement('label');
-      label.className = 'ai-topic-chip';
-      label.innerHTML = `<input type="checkbox" value="${t}" ${checked.has(t) ? 'checked' : ''}><span>${t}</span>`;
-      box.appendChild(label);
-    });
-  }
   updateFilterSummary();
 }
 function cycleTopicFilter(sel, delta) {
@@ -390,15 +375,15 @@ const aiPopupPinyin = document.getElementById('ai-popup-pinyin');
 const aiPopupRu = document.getElementById('ai-popup-ru');
 if (aiPopupClose) aiPopupClose.addEventListener('click', () => aiWordPopup && aiWordPopup.classList.add('hidden'));
 if (aiWordPopup) aiWordPopup.addEventListener('click', e => { if (e.target === aiWordPopup) aiWordPopup.classList.add('hidden'); });
-function openUnknownWordPopup(char) {
+function openUnknownWordPopup(char, pinyinOverride = '') {
   if (!aiWordPopup) return;
   if (aiPopupHanzi) aiPopupHanzi.textContent = char;
-  if (aiPopupPinyin) aiPopupPinyin.textContent = autoPinyin(char);
+  if (aiPopupPinyin) aiPopupPinyin.textContent = pinyinOverride || autoPinyin(char);
   if (aiPopupRu) aiPopupRu.textContent = 'Нет в твоих словах (можно добавить во вкладке «Слова»)';
   aiWordPopup.classList.remove('hidden');
 }
 
-// ================== ВКЛАДКИ ==================
+// ================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ==================
 document.querySelectorAll('.menu-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
@@ -406,8 +391,10 @@ document.querySelectorAll('.menu-btn').forEach(btn => {
     btn.classList.add('active');
     const t = document.getElementById('screen-' + btn.dataset.screen);
     if (t) t.classList.add('active');
+    if (btn.dataset.screen === 'words') { try { renderWordsList(); } catch (e) {} }
     if (btn.dataset.screen === 'progress') renderProgressList();
     if (btn.dataset.screen === 'notes') requestAnimationFrame(() => { try { resizeCanvas(); } catch (e) {} });
+    if (btn.dataset.screen === 'reader') { try { initReaderTab(); } catch (e) {} }
   });
 });
 
@@ -479,6 +466,7 @@ async function syncCloudNow() {
 }
 function refreshAllAfterDataChange() {
   populateTopicSelects();
+  if (typeof populateExerciseTopics === 'function') populateExerciseTopics();
   renderWordsList();
   renderProgressList();
   updateDailyStatus();
@@ -567,6 +555,7 @@ const targetDiv = document.getElementById('character-target');
 const btnNext = document.getElementById('btn-next');
 const btnRestart = document.getElementById('btn-restart');
 const btnDontKnow = document.getElementById('btn-dont-know');
+const btnSkip = document.getElementById('btn-skip');
 const writeTopicFilter = document.getElementById('write-topic-filter');
 const writeHskFilter = document.getElementById('write-hsk-filter');
 const writeExtraFilter = document.getElementById('write-extra-filter');
@@ -664,6 +653,16 @@ function startQuiz() {
 }
 btnRestart && btnRestart.addEventListener('click', () => { if (currentHanziChars.length) loadCharacterInWriter(); });
 btnNext && btnNext.addEventListener('click', () => { if (!btnNext.disabled) loadWritingWord(); });
+btnSkip && btnSkip.addEventListener('click', () => {
+  const pool = getFilteredWritingWords();
+  if (!pool.length) return;
+  if (currentWord) {
+    const others = pool.filter(w => w.id !== currentWord.id);
+    if (!others.length) return;
+    currentWord = others[Math.floor(Math.random() * others.length)];
+  }
+  loadWritingWord();
+});
 btnDontKnow && btnDontKnow.addEventListener('click', () => {
   if (!writer || !currentWord) return;
   pinyinReveal && (pinyinReveal.textContent = currentWord.pinyin);
@@ -874,410 +873,1038 @@ btnFcNext && btnFcNext.addEventListener('click', () => {
   showFlashcard();
 });
 
-// ================== ТЕКСТ (ИИ + ИСТОРИИ 10 ГЛАВ + ДИАЛОГИ) ==================
-const STORIES_DEFAULT = [];
-let savedStories = [];
-try {
-  const p = JSON.parse(safeStorageGet(STORIES_KEY) || '[]');
-  if (Array.isArray(p)) savedStories = p;
-} catch (e) { savedStories = []; }
+// ================== УПРАЖНЕНИЯ ==================
+const EX_TOTAL = 10;
+let exQueue = [];
+let exIndex = 0;
+let exCorrectCount = 0;
+let exCurrent = null;
+let exAnswered = false;
 
-function saveStories() { safeStorageSet(STORIES_KEY, JSON.stringify(savedStories)); }
+const exTopicsBox = document.getElementById('ex-topics-checkboxes');
+const exQuizWrap = document.getElementById('ex-quiz-wrap');
+const exCounter = document.getElementById('ex-counter');
+const exProgressFill = document.getElementById('ex-progress-fill');
+const exTaskTitle = document.getElementById('ex-task-title');
+const exTaskArea = document.getElementById('ex-task-area');
+const exFeedback = document.getElementById('ex-feedback');
+const btnExCheck = document.getElementById('btn-ex-check');
+const btnExNext = document.getElementById('btn-ex-next');
 
-function buildWeightedWordPool(selectedTopics) {
-  const topics = selectedTopics && selectedTopics.length ? selectedTopics : getSortedTopics();
-  const mainWords = words.filter(w => topics.includes(w.topic || 'Без темы') && /[\u4e00-\u9fff]/.test(w.hanzi));
-  const otherWords = words.filter(w => !topics.includes(w.topic || 'Без темы') && /[\u4e00-\u9fff]/.test(w.hanzi));
-  const basic = [
-    { hanzi: '我', pinyin: 'wǒ', ru: 'я' }, { hanzi: '你', pinyin: 'nǐ', ru: 'ты' },
-    { hanzi: '他', pinyin: 'tā', ru: 'он' }, { hanzi: '她', pinyin: 'tā', ru: 'она' },
-    { hanzi: '我们', pinyin: 'wǒmen', ru: 'мы' }, { hanzi: '是', pinyin: 'shì', ru: 'быть' },
-    { hanzi: '的', pinyin: 'de', ru: 'частица' }, { hanzi: '在', pinyin: 'zài', ru: 'в/находиться' },
-    { hanzi: '很', pinyin: 'hěn', ru: 'очень' }, { hanzi: '也', pinyin: 'yě', ru: 'тоже' },
-    { hanzi: '喜欢', pinyin: 'xǐhuan', ru: 'нравиться' }, { hanzi: '想', pinyin: 'xiǎng', ru: 'хотеть' },
-    { hanzi: '去', pinyin: 'qù', ru: 'идти' }, { hanzi: '看', pinyin: 'kàn', ru: 'смотреть/читать' },
-    { hanzi: '吃', pinyin: 'chī', ru: 'есть' }, { hanzi: '喝', pinyin: 'hē', ru: 'пить' },
-    { hanzi: '买', pinyin: 'mǎi', ru: 'покупать' }, { hanzi: '说', pinyin: 'shuō', ru: 'говорить' },
-    { hanzi: '今天', pinyin: 'jīntiān', ru: 'сегодня' }, { hanzi: '明天', pinyin: 'míngtiān', ru: 'завтра' },
-    { hanzi: '朋友', pinyin: 'péngyou', ru: 'друг' }, { hanzi: '家', pinyin: 'jiā', ru: 'дом' },
-    { hanzi: '学校', pinyin: 'xuéxiào', ru: 'школа' }, { hanzi: '好', pinyin: 'hǎo', ru: 'хороший' },
-    { hanzi: '吗', pinyin: 'ma', ru: 'ли?' }, { hanzi: '呢', pinyin: 'ne', ru: 'а?' }
-  ];
-  return { mainWords, otherWords, basic, topics };
-}
-
-function makeLocalSentence(poolObj, index) {
-  const { mainWords, otherWords, basic, topics } = poolObj;
-  const pickMain = i => mainWords.length ? mainWords[i % mainWords.length] : basic[i % basic.length];
-  const pickAny = i => {
-    const r = i % 3;
-    if (r === 0 && mainWords.length) return mainWords[i % mainWords.length];
-    if (r === 1 && otherWords.length) return otherWords[i % otherWords.length];
-    return basic[i % basic.length];
-  };
-  const w1 = pickMain(index);
-  const w2 = pickAny(index + 1);
-  const w3 = pickAny(index + 2);
-  const templates = [
-    `我 想 去 ${w1.hanzi} 。`,
-    `今天 我 和 朋友 一起 看 ${w1.hanzi} 。`,
-    `这 是 ${w1.hanzi} ， 也 是 ${w2.hanzi} 。`,
-    `我 很 喜欢 ${w1.hanzi} 和 ${w2.hanzi} 。`,
-    `在 学校 我 学习 ${w1.hanzi} ， 很 好 。`
-  ];
-  const zh = templates[index % templates.length];
-  const ru = `Я хочу/изучаю ${w1.ru || 'тему'} (тема: ${topics[index % topics.length] || 'общая'}), также связано с «${w2.ru || 'слово'}».`;
-  return { zh, ru };
-}
-
-function makeLocalStory(selectedTopics) {
-  const pool = buildWeightedWordPool(selectedTopics);
-  const chapters = [];
-  for (let i = 1; i <= 10; i++) {
-    const s1 = makeLocalSentence(pool, i);
-    const s2 = makeLocalSentence(pool, i + 5);
-    chapters.push({
-      title: `Глава ${i}`,
-      zh: s1.zh + ' ' + s2.zh,
-      ru: s1.ru + ' ' + s2.ru
-    });
-  }
-  return {
-    id: 'st_' + Date.now(),
-    type: 'story',
-    topics: selectedTopics.length ? selectedTopics : getSortedTopics(),
-    createdAt: Date.now(),
-    chapters
-  };
-}
-
-function makeLocalDialogue(selectedTopics) {
-  const pool = buildWeightedWordPool(selectedTopics);
-  const lines = [];
-  for (let i = 0; i < 8; i++) {
-    const s = makeLocalSentence(pool, i);
-    lines.push({ speaker: i % 2 === 0 ? 'A' : 'B', zh: s.zh, ru: s.ru });
-  }
-  return {
-    id: 'dl_' + Date.now(),
-    type: 'dialogue',
-    topics: selectedTopics.length ? selectedTopics : getSortedTopics(),
-    createdAt: Date.now(),
-    lines
-  };
-}
-
-function extractJsonBlock(raw) {
-  if (!raw) return null;
-  let s = raw.trim();
-  s = s.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```$/i, '').trim();
-  const start = s.indexOf('{');
-  const end = s.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) return null;
-  s = s.slice(start, end + 1);
-  try { return JSON.parse(s); } catch (e) { return null; }
-}
-
-async function generateWithAI(format, selectedTopics) {
-  const topicText = selectedTopics.length ? selectedTopics.join(', ') : 'общие темы HSK1';
-  let prompt = '';
-  if (format === 'story') {
-    prompt = `Составь короткую интересную историю на простом китайском языке (уровень HSK1-2) из 10 глав. Основные темы: ${topicText}. В каждой главе 1-2 коротких предложения. Верни СТРОГО JSON без пояснений и без markdown: {"chapters":[{"title":"Глава 1","zh":"...","ru":"..."}]} — ровно 10 элементов в chapters.`;
-  } else {
-    prompt = `Составь короткий естественный диалог на простом китайском языке (уровень HSK1-2) из 8 реплик. Основные темы: ${topicText}. Верни СТРОГО JSON без пояснений и без markdown: {"lines":[{"speaker":"A","zh":"...","ru":"..."}]} — ровно 8 элементов в lines, чередуя A и B.`;
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
-  try {
-    const res = await fetch('https://text.pollinations.ai/openai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: 'openai',
-        messages: [
-          { role: 'system', content: 'Ты — учитель китайского языка для русскоязычных. Отвечай только валидным JSON без markdown.' },
-          { role: 'user', content: prompt }
-        ]
-      })
-    });
-    clearTimeout(timer);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-    const text = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
-    const parsed = extractJsonBlock(text);
-    if (!parsed) throw new Error('Bad JSON');
-    if (format === 'story' && Array.isArray(parsed.chapters) && parsed.chapters.length) {
-      return {
-        id: 'st_' + Date.now(),
-        type: 'story',
-        topics: selectedTopics,
-        createdAt: Date.now(),
-        chapters: parsed.chapters.slice(0, 10).map((c, i) => ({
-          title: c.title || `Глава ${i + 1}`,
-          zh: c.zh || '',
-          ru: c.ru || ''
-        }))
-      };
-    }
-    if (format === 'dialogue' && Array.isArray(parsed.lines) && parsed.lines.length) {
-      return {
-        id: 'dl_' + Date.now(),
-        type: 'dialogue',
-        topics: selectedTopics,
-        createdAt: Date.now(),
-        lines: parsed.lines.slice(0, 12).map((l, i) => ({
-          speaker: l.speaker || (i % 2 === 0 ? 'A' : 'B'),
-          zh: l.zh || '',
-          ru: l.ru || ''
-        }))
-      };
-    }
-    throw new Error('Empty structure');
-  } catch (e) {
-    clearTimeout(timer);
-    throw e;
-  }
-}
-
-// Отрисовка китайского текста по символам с пиньинем и кликом
-function renderChineseInteractive(text) {
-  const container = document.createElement('div');
-  container.className = 'ai-hanzi-line';
-  const showPy = document.getElementById('ai-pinyin-toggle') ? document.getElementById('ai-pinyin-toggle').checked : true;
-
-  const chars = [...text];
-  let pyList = [];
-  if (showPy && typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
-    try {
-      pyList = pinyinPro.pinyin(text, { toneType: 'symbol', type: 'array' });
-    } catch (e) { pyList = []; }
-  }
-
-  let pyIdx = 0;
-  chars.forEach(ch => {
-    if (/[\u4e00-\u9fff]/.test(ch)) {
-      const py = showPy ? (pyList[pyIdx] || autoPinyin(ch)) : '';
-      pyIdx++;
-      const unit = document.createElement('span');
-      unit.className = 'ai-char-unit';
-      const dictWord = words.find(w => w.hanzi === ch);
-      if (dictWord) unit.classList.add('in-dict');
-      unit.innerHTML = `<span class="ai-py">${py}</span><span class="ai-ch">${ch}</span>`;
-      unit.addEventListener('click', () => {
-        const exact = words.find(w => w.hanzi === ch);
-        if (exact) openWordCard(exact);
-        else openUnknownWordPopup(ch);
-      });
-      container.appendChild(unit);
-    } else {
-      const span = document.createElement('span');
-      span.textContent = ch;
-      span.style.alignSelf = 'flex-end';
-      span.style.lineHeight = '1.15';
-      span.style.fontSize = '22px';
-      container.appendChild(span);
-    }
+function populateExerciseTopics() {
+  if (!exTopicsBox) return;
+  const topics = getSortedTopics();
+  const checked = new Set(Array.from(exTopicsBox.querySelectorAll('input:checked')).map(i => i.value));
+  exTopicsBox.innerHTML = '';
+  topics.forEach(t => {
+    const label = document.createElement('label');
+    label.className = 'ex-topic-item';
+    label.innerHTML = `<input type="checkbox" value="${t}" ${checked.has(t) ? 'checked' : ''}><span>${t}</span>`;
+    exTopicsBox.appendChild(label);
   });
-  return container;
 }
 
-function renderSentenceBlock(item, showSpeaker = false) {
-  const showRu = document.getElementById('ai-ru-toggle') ? document.getElementById('ai-ru-toggle').checked : true;
-  const wrap = document.createElement('div');
-  wrap.className = 'ai-chapter';
-
-  const top = document.createElement('div');
-  top.className = 'ai-sentence-top';
-  const line = renderChineseInteractive(item.zh || '');
-  if (showSpeaker && item.speaker) {
-    const sp = document.createElement('span');
-    sp.className = 'ai-speaker';
-    sp.textContent = item.speaker + ':';
-    line.prepend(sp);
-  }
-  top.appendChild(line);
-
-  const audioBtn = document.createElement('button');
-  audioBtn.type = 'button';
-  audioBtn.className = 'audio-btn';
-  audioBtn.innerHTML = '<svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
-  audioBtn.addEventListener('click', (e) => { e.stopPropagation(); playHanziAudio(item.zh); });
-  top.appendChild(audioBtn);
-  wrap.appendChild(top);
-
-  if (showRu && item.ru) {
-    const ruDiv = document.createElement('div');
-    ruDiv.className = 'ai-ru-line';
-    ruDiv.textContent = item.ru;
-    wrap.appendChild(ruDiv);
-  }
-  return wrap;
+if (document.getElementById('ex-topics-all')) {
+  document.getElementById('ex-topics-all').addEventListener('click', () => {
+    exTopicsBox && exTopicsBox.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+  });
+}
+if (document.getElementById('ex-topics-none')) {
+  document.getElementById('ex-topics-none').addEventListener('click', () => {
+    exTopicsBox && exTopicsBox.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+  });
 }
 
-function renderStoryOrDialogue(blockData, targetContainer, isSavedList = false) {
-  const block = document.createElement('div');
-  block.className = 'ai-block';
-
-  const head = document.createElement('div');
-  head.className = 'ai-block-head';
-  const titleText = blockData.type === 'story' ? 'История (10 глав)' : 'Диалог';
-  const topicsText = blockData.topics && blockData.topics.length ? ' · ' + blockData.topics.join(', ') : '';
-  head.innerHTML = `<span>${titleText}${topicsText}</span>`;
-
-  if (isSavedList) {
-    const delBtn = document.createElement('button');
-    delBtn.className = 'reset-btn';
-    delBtn.textContent = 'Удалить';
-    delBtn.addEventListener('click', () => {
-      savedStories = savedStories.filter(s => s.id !== blockData.id);
-      saveStories();
-      renderSavedStories();
-    });
-    head.appendChild(delBtn);
+function shuffleArr(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  block.appendChild(head);
+  return a;
+}
 
-  if (blockData.type === 'story' && Array.isArray(blockData.chapters)) {
-    blockData.chapters.forEach((chItem, idx) => {
-      const chBox = document.createElement('div');
-      chBox.className = 'ai-chapter';
-      const chHead = document.createElement('div');
-      chHead.className = 'ai-chapter-title';
-      chHead.innerHTML = `<span>▸ ${chItem.title || ('Глава ' + (idx + 1))}</span>`;
-      const body = document.createElement('div');
-      body.className = 'ai-chapter-body hidden';
-      body.appendChild(renderSentenceBlock(chItem, false));
+function getToneNumberForChar(word, charIdx) {
+  if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    try {
+      const chars = [...word.hanzi];
+      const targetChar = chars[charIdx];
+      const all = pinyinPro.pinyin(word.hanzi, { toneType: 'num', type: 'all' });
+      const hanziItems = all.filter(x => x && x.isZh);
+      if (hanziItems[charIdx]) {
+        const m = String(hanziItems[charIdx].pinyin).match(/([1-5])$/);
+        return m ? Number(m[1]) : 5;
+      }
+      if (targetChar) {
+        const p = pinyinPro.pinyin(targetChar, { toneType: 'num', type: 'string' });
+        const m = String(p).match(/([1-5])$/);
+        return m ? Number(m[1]) : 5;
+      }
+    } catch (e) {}
+  }
+  return 1;
+}
 
-      chHead.addEventListener('click', () => {
-        const isHidden = body.classList.toggle('hidden');
-        chHead.querySelector('span').textContent = `${isHidden ? '▸' : '▾'} ${chItem.title || ('Глава ' + (idx + 1))}`;
+function getTonelessForChar(word, charIdx) {
+  if (typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    try {
+      const all = pinyinPro.pinyin(word.hanzi, { toneType: 'none', type: 'all' });
+      const hanziItems = all.filter(x => x && x.isZh);
+      if (hanziItems[charIdx]) return hanziItems[charIdx].pinyin;
+      const chars = extractHanzi(word.hanzi);
+      if (chars[charIdx]) {
+        return pinyinPro.pinyin(chars[charIdx], { toneType: 'none', type: 'string' });
+      }
+    } catch (e) {}
+  }
+  return '';
+}
+
+function buildExerciseQueue(pool) {
+  const valid = pool.filter(w => w.hanzi && w.ru);
+  if (!valid.length) return [];
+  const multi = valid.filter(w => extractHanzi(w.hanzi).length >= 2);
+  const types = ['choice', 'listen', 'build', 'match', 'tones'];
+  const queue = [];
+  const count = Math.min(EX_TOTAL, Math.max(5, valid.length));
+  for (let i = 0; i < count; i++) {
+    let type = types[i % types.length];
+    if (type === 'build' && !multi.length) type = 'choice';
+    if (type === 'match' && valid.length < 2) type = 'choice';
+    queue.push({ type, word: valid[i % valid.length] });
+  }
+  return queue;
+}
+
+function startExercise() {
+  if (!words.length) { alert('Сначала добавь слова'); return; }
+  const selectedTopics = Array.from(exTopicsBox ? exTopicsBox.querySelectorAll('input:checked') : []).map(cb => cb.value);
+  const pool = selectedTopics.length
+    ? words.filter(w => selectedTopics.includes(w.topic || 'Без темы'))
+    : words;
+
+  if (pool.length < 2) { alert('Нужно минимум 2 слова в выбранных темах'); return; }
+
+  exQueue = buildExerciseQueue(pool);
+  exIndex = 0;
+  exCorrectCount = 0;
+  if (exQuizWrap) exQuizWrap.classList.remove('hidden');
+  const sub = document.getElementById('ex-subtitle');
+  if (sub) sub.textContent = selectedTopics.length ? selectedTopics.join(', ') : 'Все слова';
+  renderExerciseStep();
+}
+
+function completeExerciseAnswer(ok, word) {
+  if (ok) exCorrectCount++;
+  recordReview(word, ok, { isWriting: false });
+
+  if (exFeedback) {
+    exFeedback.textContent = ok ? 'Верно! ✓' : `Ошибка. Правильно: ${word.hanzi} (${word.pinyin}) — ${word.ru}`;
+    exFeedback.className = 'ex-feedback ' + (ok ? 'ok' : 'err');
+  }
+  if (exTaskArea) {
+    const pyBox = document.createElement('div');
+    pyBox.className = 'ex-reveal-pinyin';
+    pyBox.textContent = `${word.hanzi} — ${word.pinyin} · ${word.ru}`;
+    exTaskArea.appendChild(pyBox);
+  }
+  playHanziAudio(word.hanzi);
+
+  if (btnExCheck) btnExCheck.classList.add('hidden');
+  if (btnExNext) btnExNext.classList.remove('hidden');
+}
+
+function finishExercise() {
+  if (exProgressFill) exProgressFill.style.width = '100%';
+  if (exCounter) exCounter.textContent = `${exQueue.length} / ${exQueue.length}`;
+  if (exTaskTitle) exTaskTitle.textContent = 'Испытание завершено!';
+  if (exTaskArea) {
+    exTaskArea.innerHTML = `<div class="ex-big-hanzi">🎉 ${exCorrectCount} / ${exQueue.length}</div><p style="margin-top:6px;color:var(--text-soft);">Отличная работа!</p>`;
+  }
+  if (exFeedback) exFeedback.textContent = '';
+  if (btnExCheck) btnExCheck.classList.add('hidden');
+  if (btnExNext) btnExNext.classList.add('hidden');
+}
+
+function renderExerciseStep() {
+  if (!exQueue.length || exIndex >= exQueue.length) { finishExercise(); return; }
+  exAnswered = false;
+  exCurrent = exQueue[exIndex];
+  if (exCounter) exCounter.textContent = `${exIndex} / ${exQueue.length}`;
+  if (exProgressFill) exProgressFill.style.width = `${(exIndex / exQueue.length) * 100}%`;
+  if (exFeedback) { exFeedback.textContent = ''; exFeedback.className = 'ex-feedback'; }
+  if (exTaskArea) exTaskArea.innerHTML = '';
+  if (btnExCheck) { btnExCheck.classList.remove('hidden'); btnExCheck.onclick = null; }
+  if (btnExNext) btnExNext.classList.add('hidden');
+
+  const w = exCurrent.word;
+  const allWords = words.filter(x => x.id !== w.id);
+
+  if (exCurrent.type === 'choice') {
+    if (exTaskTitle) exTaskTitle.textContent = 'Выбери правильный перевод';
+    const big = document.createElement('div');
+    big.className = 'ex-big-hanzi';
+    big.textContent = w.hanzi;
+    exTaskArea.appendChild(big);
+
+    const opts = shuffleArr([w.ru, ...shuffleArr(allWords).slice(0, 3).map(x => x.ru)]);
+    const grid = document.createElement('div');
+    grid.className = 'ex-choices';
+    opts.forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex-choice-btn';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (exAnswered) return;
+        exAnswered = true;
+        const ok = opt === w.ru;
+        grid.querySelectorAll('button').forEach(x => {
+          if (x.textContent === w.ru) x.classList.add('correct');
+          else if (x === b) x.classList.add('wrong');
+        });
+        completeExerciseAnswer(ok, w);
       });
-
-      chBox.appendChild(chHead);
-      chBox.appendChild(body);
-      block.appendChild(chBox);
+      grid.appendChild(b);
     });
-  } else if (blockData.type === 'dialogue' && Array.isArray(blockData.lines)) {
-    blockData.lines.forEach(line => {
-      block.appendChild(renderSentenceBlock(line, true));
-    });
-  }
-
-  targetContainer.appendChild(block);
-}
-
-let currentGenerated = null;
-
-function renderSavedStories() {
-  const container = document.getElementById('ai-saved-list');
-  if (!container) return;
-  container.innerHTML = '';
-
-  const list = savedStories
-    .filter(s => !currentGenerated || s.id !== currentGenerated.id)
-    .slice()
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-  if (!list.length) {
-    container.innerHTML = '<p class="hint">Сохранённых историй и диалогов пока нет.</p>';
+    exTaskArea.appendChild(grid);
+    if (btnExCheck) btnExCheck.classList.add('hidden');
     return;
   }
 
-  list.forEach(item => {
-    renderStoryOrDialogue(item, container, true);
+  if (exCurrent.type === 'listen') {
+    if (exTaskTitle) exTaskTitle.textContent = 'Что вы услышали?';
+    const btnAudio = document.createElement('button');
+    btnAudio.type = 'button';
+    btnAudio.className = 'ex-listen-btn';
+    btnAudio.innerHTML = '<svg class="speaker-icon" style="width:32px;height:32px;" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+    btnAudio.addEventListener('click', () => playHanziAudio(w.hanzi));
+    exTaskArea.appendChild(btnAudio);
+    playHanziAudio(w.hanzi);
+
+    const opts = shuffleArr([w.ru, ...shuffleArr(allWords).slice(0, 3).map(x => x.ru)]);
+    const grid = document.createElement('div');
+    grid.className = 'ex-choices';
+    opts.forEach(opt => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex-choice-btn';
+      b.textContent = opt;
+      b.addEventListener('click', () => {
+        if (exAnswered) return;
+        exAnswered = true;
+        const ok = opt === w.ru;
+        grid.querySelectorAll('button').forEach(x => {
+          if (x.textContent === w.ru) x.classList.add('correct');
+          else if (x === b) x.classList.add('wrong');
+        });
+        completeExerciseAnswer(ok, w);
+      });
+      grid.appendChild(b);
+    });
+    exTaskArea.appendChild(grid);
+    if (btnExCheck) btnExCheck.classList.add('hidden');
+    return;
+  }
+
+  if (exCurrent.type === 'build') {
+    if (exTaskTitle) exTaskTitle.textContent = 'Соберите слово';
+    const chars = [...w.hanzi];
+    const distractors = [];
+    while (distractors.length < 2 && allWords.length) {
+      const rw = allWords[Math.floor(Math.random() * allWords.length)];
+      if (!rw) break;
+      const rc = extractHanzi(rw.hanzi);
+      if (rc.length) {
+        const ch = rc[Math.floor(Math.random() * rc.length)];
+        if (!chars.includes(ch) && !distractors.includes(ch)) distractors.push(ch);
+      }
+    }
+    const tiles = shuffleArr([...chars, ...distractors]);
+
+    const prompt = document.createElement('div');
+    prompt.className = 'ex-build-prompt';
+    prompt.textContent = w.ru;
+    exTaskArea.appendChild(prompt);
+
+    const slots = document.createElement('div');
+    slots.className = 'ex-build-slots';
+    const built = [];
+    chars.forEach(() => {
+      const s = document.createElement('div');
+      s.className = 'ex-slot';
+      slots.appendChild(s);
+    });
+    exTaskArea.appendChild(slots);
+
+    const tileWrap = document.createElement('div');
+    tileWrap.className = 'ex-build-tiles';
+    tiles.forEach(ch => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex-tile';
+      b.textContent = ch;
+      b.addEventListener('click', () => {
+        if (exAnswered || b.disabled) return;
+        if (built.length >= chars.length) return;
+        built.push(ch);
+        b.disabled = true;
+        slots.children[built.length - 1].textContent = ch;
+      });
+      tileWrap.appendChild(b);
+    });
+    exTaskArea.appendChild(tileWrap);
+
+    if (btnExCheck) {
+      btnExCheck.onclick = () => {
+        if (exAnswered) return;
+        if (built.length < chars.length) {
+          exFeedback.textContent = 'Заполни все клетки';
+          exFeedback.className = 'ex-feedback err';
+          return;
+        }
+        exAnswered = true;
+        const ok = built.join('') === w.hanzi;
+        completeExerciseAnswer(ok, w);
+      };
+    }
+    return;
+  }
+
+  if (exCurrent.type === 'tones') {
+    if (exTaskTitle) exTaskTitle.textContent = 'Какие тоны?';
+    const big = document.createElement('div');
+    big.className = 'ex-tone-word';
+    big.textContent = w.hanzi;
+    exTaskArea.appendChild(big);
+
+    const chars = extractHanzi(w.hanzi);
+    const selections = new Array(chars.length).fill(null);
+    const rows = [];
+
+    chars.forEach((ch, idx) => {
+      const row = document.createElement('div');
+      row.className = 'ex-tone-row';
+      const toneless = getTonelessForChar(w, idx);
+      row.innerHTML = `<div class="ex-tone-char">${ch} ${toneless}</div>`;
+      const btnsWrap = document.createElement('div');
+      btnsWrap.className = 'ex-tone-btns';
+      [1, 2, 3, 4, 5].forEach(toneNum => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ex-tone-btn';
+        b.textContent = toneNum === 5 ? '·' : String(toneNum);
+        b.addEventListener('click', () => {
+          if (exAnswered) return;
+          selections[idx] = toneNum;
+          btnsWrap.querySelectorAll('.ex-tone-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+        });
+        btnsWrap.appendChild(b);
+      });
+      row.appendChild(btnsWrap);
+      exTaskArea.appendChild(row);
+      rows.push({ btnsWrap, expected: getToneNumberForChar(w, idx) });
+    });
+
+    if (btnExCheck) {
+      btnExCheck.onclick = () => {
+        if (exAnswered) return;
+        if (selections.includes(null)) {
+          exFeedback.textContent = 'Выбери тон для каждого слога';
+          exFeedback.className = 'ex-feedback err';
+          return;
+        }
+        exAnswered = true;
+        let ok = true;
+        rows.forEach((r, idx) => {
+          const btns = r.btnsWrap.querySelectorAll('.ex-tone-btn');
+          const chosen = selections[idx];
+          if (chosen !== r.expected) ok = false;
+          btns.forEach((b, bi) => {
+            if (bi + 1 === r.expected) b.classList.add('correct');
+            else if (bi + 1 === chosen && chosen !== r.expected) b.classList.add('wrong');
+          });
+        });
+        completeExerciseAnswer(ok, w);
+      };
+    }
+    return;
+  }
+
+  if (exCurrent.type === 'match') {
+    if (exTaskTitle) exTaskTitle.textContent = 'Соедините слово и перевод';
+    const pairCount = Math.min(5, words.length);
+    const chosen = shuffleArr(words).slice(0, pairCount);
+    const left = shuffleArr(chosen);
+    const right = shuffleArr(chosen);
+
+    let selectedLeft = null;
+    let matchedCount = 0;
+
+    const grid = document.createElement('div');
+    grid.className = 'ex-match-grid';
+    const leftCol = document.createElement('div');
+    leftCol.style.display = 'flex'; leftCol.style.flexDirection = 'column'; leftCol.style.gap = '8px';
+    const rightCol = document.createElement('div');
+    rightCol.style.display = 'flex'; rightCol.style.flexDirection = 'column'; rightCol.style.gap = '8px';
+
+    left.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex-match-btn hanzi';
+      b.textContent = item.hanzi;
+      b.addEventListener('click', () => {
+        if (exAnswered || b.classList.contains('matched')) return;
+        leftCol.querySelectorAll('.ex-match-btn').forEach(x => x.classList.remove('selected'));
+        b.classList.add('selected');
+        selectedLeft = { btn: b, word: item };
+      });
+      leftCol.appendChild(b);
+    });
+
+    right.forEach(item => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ex-match-btn';
+      b.textContent = item.ru;
+      b.addEventListener('click', () => {
+        if (exAnswered || b.classList.contains('matched') || !selectedLeft) return;
+        if (selectedLeft.word.id === item.id) {
+          b.classList.add('matched');
+          selectedLeft.btn.classList.remove('selected');
+          selectedLeft.btn.classList.add('matched');
+          selectedLeft = null;
+          matchedCount++;
+          playHanziAudio(item.hanzi);
+          if (matchedCount >= chosen.length) {
+            exAnswered = true;
+            completeExerciseAnswer(true, chosen[0]);
+          }
+        } else {
+          b.classList.add('wrong');
+          selectedLeft.btn.classList.add('wrong');
+          setTimeout(() => {
+            b.classList.remove('wrong');
+            if (selectedLeft && selectedLeft.btn) selectedLeft.btn.classList.remove('wrong');
+          }, 350);
+        }
+      });
+      rightCol.appendChild(b);
+    });
+
+    grid.appendChild(leftCol);
+    grid.appendChild(rightCol);
+    exTaskArea.appendChild(grid);
+    if (btnExCheck) btnExCheck.classList.add('hidden');
+  }
+}
+
+if (document.getElementById('btn-ex-start')) document.getElementById('btn-ex-start').addEventListener('click', startExercise);
+if (btnExNext) btnExNext.addEventListener('click', () => { exIndex++; renderExerciseStep(); });
+if (document.getElementById('btn-ex-quit')) document.getElementById('btn-ex-quit').addEventListener('click', () => {
+  exQuizWrap && exQuizWrap.classList.add('hidden');
+  exQueue = []; exCurrent = null;
+  if (btnExCheck) btnExCheck.classList.remove('hidden');
+  if (btnExNext) btnExNext.classList.add('hidden');
+  populateExerciseTopics();
+});
+populateExerciseTopics();
+
+// ================== ЧИТАЛКА ТЕКСТОВ (HSK 0–4) ==================
+const READER_LEVELS = [
+  { key: 'hsk0', base: 'stories-hsk0', label: 'HSK 0', chunks: 6 },
+  { key: 'hsk1', base: 'stories-hsk1', label: 'HSK 1', chunks: 6 },
+  { key: 'hsk2', base: 'stories-hsk2', label: 'HSK 2', chunks: 6 },
+  { key: 'hsk3', base: 'stories-hsk3', label: 'HSK 3', chunks: 6 },
+  { key: 'hsk4', base: 'stories-hsk4', label: 'HSK 4', chunks: 6 }
+];
+
+let readerCurrentLevel = safeStorageGet(READER_LEVEL_KEY) || 'hsk0';
+let readerDataCache = {};
+let readerCurrentStory = null;
+
+const readerLibraryView = document.getElementById('reader-library-view');
+const readerStoryView = document.getElementById('reader-story-view');
+const readerStoryList = document.getElementById('reader-story-list');
+const readerStatusEl = document.getElementById('reader-status');
+const readerTypeFilter = document.getElementById('reader-type-filter');
+const readerPinyinToggle = document.getElementById('reader-pinyin-toggle');
+const readerRuToggle = document.getElementById('reader-ru-toggle');
+const readerStoryTitle = document.getElementById('reader-story-title');
+const readerStorySubtitle = document.getElementById('reader-story-subtitle');
+const readerStoryMeta = document.getElementById('reader-story-meta');
+const readerChaptersEl = document.getElementById('reader-chapters');
+
+function setReaderStatus(text, cls = '') {
+  if (!readerStatusEl) return;
+  readerStatusEl.textContent = text;
+  readerStatusEl.className = 'reader-status ' + cls;
+}
+
+function applyReaderViewClasses() {
+  if (!readerStoryView) return;
+  const showPinyin = readerPinyinToggle ? readerPinyinToggle.checked : true;
+  const showRu = readerRuToggle ? readerRuToggle.checked : true;
+  readerStoryView.classList.toggle('reader-hide-pinyin', !showPinyin);
+  readerStoryView.classList.toggle('reader-hide-ru', !showRu);
+}
+
+if (readerPinyinToggle) {
+  readerPinyinToggle.checked = safeStorageGet('reader_pinyin') !== '0';
+  readerPinyinToggle.addEventListener('change', () => {
+    safeStorageSet('reader_pinyin', readerPinyinToggle.checked ? '1' : '0');
+    applyReaderViewClasses();
+  });
+}
+if (readerRuToggle) {
+  readerRuToggle.checked = safeStorageGet('reader_ru') !== '0';
+  readerRuToggle.addEventListener('change', () => {
+    safeStorageSet('reader_ru', readerRuToggle.checked ? '1' : '0');
+    applyReaderViewClasses();
   });
 }
 
-function renderCurrentOutput() {
-  const out = document.getElementById('ai-current-output');
-  if (!out) return;
-  out.innerHTML = '';
-  if (!currentGenerated) return;
-  renderStoryOrDialogue(currentGenerated, out, false);
-}
-
-// Переключатели отображения в тексте
-['ai-pinyin-toggle', 'ai-ru-toggle'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) {
-    el.addEventListener('change', () => {
-      renderCurrentOutput();
-      renderSavedStories();
-    });
-  }
+document.querySelectorAll('.level-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.level-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    readerCurrentLevel = tab.dataset.level;
+    safeStorageSet(READER_LEVEL_KEY, readerCurrentLevel);
+    showReaderLibrary();
+    loadReaderLevel(readerCurrentLevel);
+  });
 });
 
-if (document.getElementById('ai-topics-all')) {
-  document.getElementById('ai-topics-all').addEventListener('click', () => {
-    document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+if (readerTypeFilter) readerTypeFilter.addEventListener('change', renderReaderStoryList);
+if (document.getElementById('btn-reader-reload')) {
+  document.getElementById('btn-reader-reload').addEventListener('click', () => {
+    readerDataCache[readerCurrentLevel] = null;
+    loadReaderLevel(readerCurrentLevel, true);
   });
 }
-if (document.getElementById('ai-topics-none')) {
-  document.getElementById('ai-topics-none').addEventListener('click', () => {
-    document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+if (document.getElementById('btn-reader-back')) {
+  document.getElementById('btn-reader-back').addEventListener('click', showReaderLibrary);
+}
+
+function showReaderLibrary() {
+  if (readerLibraryView) readerLibraryView.classList.remove('hidden');
+  if (readerStoryView) readerStoryView.classList.add('hidden');
+  readerCurrentStory = null;
+}
+
+function initReaderTab() {
+  document.querySelectorAll('.level-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.level === readerCurrentLevel);
   });
+  applyReaderViewClasses();
+  if (!readerDataCache[readerCurrentLevel]) {
+    loadReaderLevel(readerCurrentLevel);
+  } else {
+    renderReaderStoryList();
+  }
 }
 
-const aiStatusEl = document.getElementById('ai-status');
-function setAiStatus(text, cls = '') {
-  if (!aiStatusEl) return;
-  aiStatusEl.textContent = text;
-  aiStatusEl.className = 'ai-status ' + cls;
-}
+async function loadReaderLevel(levelKey, forceReload = false) {
+  const levelObj = READER_LEVELS.find(l => l.key === levelKey);
+  if (!levelObj) return;
 
-const btnGenerateText = document.getElementById('btn-generate-text');
-if (btnGenerateText) {
-  btnGenerateText.addEventListener('click', async () => {
-    const formatEl = document.querySelector('input[name="ai-format"]:checked');
-    const format = formatEl ? formatEl.value : 'story';
-    const sourceEl = document.getElementById('ai-source-select');
-    const source = sourceEl ? sourceEl.value : 'ai';
+  setReaderStatus('Загрузка...');
+  if (forceReload) readerDataCache[levelKey] = null;
 
-    const selectedTopics = Array.from(
-      document.querySelectorAll('#ai-topics-checkboxes input[type="checkbox"]:checked')
-    ).map(cb => cb.value);
-
-    btnGenerateText.disabled = true;
-    setAiStatus('Генерация...');
-
+  const loadOne = async (url) => {
     try {
-      let result;
-      if (source === 'local') {
-        result = format === 'story' ? makeLocalStory(selectedTopics) : makeLocalDialogue(selectedTopics);
-        setAiStatus('Готово (офлайн-режим) ✓', 'ok');
-      } else {
-        try {
-          result = await generateWithAI(format, selectedTopics);
-          setAiStatus('Готово (ИИ) ✓', 'ok');
-        } catch (e) {
-          result = format === 'story' ? makeLocalStory(selectedTopics) : makeLocalDialogue(selectedTopics);
-          setAiStatus('ИИ недоступен — составлено из твоих слов (офлайн)', 'err');
-        }
-      }
+      const res = await fetch(url + '?v=10', { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  };
 
-      currentGenerated = result;
-      savedStories.unshift(result);
-      saveStories();
+  const urls = [];
+  for (let i = 1; i <= levelObj.chunks; i++) {
+    urls.push(`${levelObj.base}-${i}.json`);
+  }
+  urls.push(`${levelObj.base}.json`);
 
-      renderCurrentOutput();
-      renderSavedStories();
-    } catch (e) {
-      setAiStatus('Ошибка генерации', 'err');
-    } finally {
-      btnGenerateText.disabled = false;
+  const results = await Promise.all(urls.map(loadOne));
+  const stories = [];
+  results.forEach(data => {
+    if (data && Array.isArray(data.stories)) {
+      data.stories.forEach(s => stories.push(s));
     }
   });
+
+  if (stories.length > 0) {
+    const combined = { level: levelObj.label, stories };
+    readerDataCache[levelKey] = combined;
+    safeStorageSet(READER_CACHE_PREFIX + levelKey, JSON.stringify(combined));
+    setReaderStatus(`Загружено: ${levelObj.label} (${stories.length} текстов)`, 'ok');
+    renderReaderStoryList();
+    return;
+  }
+
+  const cached = safeStorageGet(READER_CACHE_PREFIX + levelKey);
+  if (cached) {
+    try {
+      readerDataCache[levelKey] = JSON.parse(cached);
+      setReaderStatus(`Офлайн-кэш: ${levelObj.label}`, 'ok');
+      renderReaderStoryList();
+      return;
+    } catch (err) {}
+  }
+
+  readerDataCache[levelKey] = { level: levelObj.label, stories: [] };
+  setReaderStatus(`Файлы уровня ${levelObj.label} пока не добавлены на GitHub`, 'err');
+  renderReaderStoryList();
 }
 
-if (document.getElementById('btn-clear-text')) {
-  document.getElementById('btn-clear-text').addEventListener('click', () => {
-    currentGenerated = null;
-    renderCurrentOutput();
-    renderSavedStories();
-    setAiStatus('');
+function renderReaderStoryList() {
+  if (!readerStoryList) return;
+  const data = readerDataCache[readerCurrentLevel];
+  readerStoryList.innerHTML = '';
+  if (!data || !Array.isArray(data.stories) || !data.stories.length) {
+    readerStoryList.innerHTML = '<p class="hint">Тексты для этого уровня ещё не добавлены.</p>';
+    return;
+  }
+
+  const typeFilter = readerTypeFilter ? readerTypeFilter.value : 'all';
+  const list = data.stories.filter(s => typeFilter === 'all' || s.type === typeFilter);
+
+  if (!list.length) {
+    readerStoryList.innerHTML = '<p class="hint">Нет текстов под выбранный тип.</p>';
+    return;
+  }
+
+  list.forEach(story => {
+    const card = document.createElement('div');
+    card.className = 'story-card';
+    const chapterCount = Array.isArray(story.chapters) ? story.chapters.length : 0;
+    const typeLabel = story.type === 'dialogue' ? 'Диалог' : 'История';
+    card.innerHTML = `
+      <div class="story-card-info">
+        <div class="story-card-title">${story.title || 'Без названия'}</div>
+        <div class="story-card-ru">${story.titleRu || ''}</div>
+        <div class="story-card-meta">${typeLabel} · глав: ${chapterCount}</div>
+      </div>
+      <button type="button" class="story-open-btn">Читать</button>
+    `;
+    card.querySelector('.story-open-btn').addEventListener('click', () => openStory(story));
+    readerStoryList.appendChild(card);
   });
+}
+
+function tokenizeChineseText(text, extraGlossary = []) {
+  const result = [];
+  const dictPool = [];
+  words.forEach(w => {
+    const clean = extractHanzi(w.hanzi).join('');
+    if (clean) dictPool.push({ text: clean, dictWord: w });
+  });
+  extraGlossary.forEach(g => {
+    const clean = extractHanzi(g.hanzi).join('');
+    if (clean && !dictPool.some(x => x.text === clean)) {
+      dictPool.push({ text: clean, dictWord: { hanzi: g.hanzi, pinyin: g.pinyin, ru: g.ru, topic: 'Словарик' } });
+    }
+  });
+  dictPool.sort((a, b) => b.text.length - a.text.length);
+
+  const chars = [...(text || '')];
+  let i = 0;
+  while (i < chars.length) {
+    const ch = chars[i];
+    if (/[\u4e00-\u9fff]/.test(ch)) {
+      let matched = null;
+      for (const item of dictPool) {
+        const seg = chars.slice(i, i + item.text.length).join('');
+        if (seg === item.text) { matched = item; break; }
+      }
+      if (matched) {
+        result.push({ type: 'word', text: matched.text, dictWord: matched.dictWord });
+        i += matched.text.length;
+      } else {
+        result.push({ type: 'char', text: ch, dictWord: words.find(w => w.hanzi === ch) || null });
+        i++;
+      }
+    } else {
+      result.push({ type: 'punct', text: ch });
+      i++;
+    }
+  }
+  return result;
+}
+
+function buildRubyLine(text, options = {}) {
+  const { showPinyin = true, onTokenClick = null, interactive = true, glossary = [] } = options;
+  const line = document.createElement('span');
+  line.className = 'read-zh';
+
+  let pinyinItems = [];
+  if (showPinyin && typeof pinyinPro !== 'undefined' && pinyinPro.pinyin) {
+    try { pinyinItems = pinyinPro.pinyin(text || '', { toneType: 'symbol', type: 'all' }) || []; }
+    catch (e) { pinyinItems = []; }
+  }
+
+  const rawChars = [...(text || '')];
+  const pinyinByIndex = new Array(rawChars.length).fill('');
+  if (pinyinItems.length === rawChars.length) {
+    pinyinItems.forEach((item, idx) => { pinyinByIndex[idx] = (item && item.isZh) ? (item.pinyin || '') : ''; });
+  } else {
+    let pIdx = 0;
+    rawChars.forEach((c, idx) => {
+      if (/[\u4e00-\u9fff]/.test(c)) {
+        const item = pinyinItems[pIdx++];
+        pinyinByIndex[idx] = item ? (item.pinyin || '') : autoPinyin(c);
+      }
+    });
+  }
+
+  const tokens = tokenizeChineseText(text || '', glossary);
+  let charCursor = 0;
+
+  tokens.forEach(token => {
+    if (token.type === 'punct') {
+      const sp = document.createElement('span');
+      sp.className = 'read-punct';
+      sp.textContent = token.text;
+      line.appendChild(sp);
+      charCursor += [...token.text].length;
+      return;
+    }
+
+    const tokenChars = [...token.text];
+    const wrapper = document.createElement('span');
+    wrapper.className = 'read-token' + (token.dictWord ? ' in-dict' : '');
+
+    if (showPinyin) {
+      tokenChars.forEach((ch, ci) => {
+        const ruby = document.createElement('ruby');
+        ruby.appendChild(document.createTextNode(ch));
+        const rt = document.createElement('rt');
+        rt.textContent = pinyinByIndex[charCursor + ci] || autoPinyin(ch);
+        ruby.appendChild(rt);
+        wrapper.appendChild(ruby);
+      });
+    } else {
+      wrapper.textContent = token.text;
+    }
+
+    if (interactive) {
+      wrapper.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof onTokenClick === 'function') onTokenClick(token);
+      });
+    }
+
+    line.appendChild(wrapper);
+    charCursor += tokenChars.length;
+  });
+
+  return line;
+}
+
+function openStory(story) {
+  if (!story) return;
+  readerCurrentStory = story;
+  if (readerLibraryView) readerLibraryView.classList.add('hidden');
+  if (readerStoryView) readerStoryView.classList.remove('hidden');
+
+  if (readerStoryTitle) readerStoryTitle.textContent = story.title || '';
+  if (readerStorySubtitle) readerStorySubtitle.textContent = story.titleRu || '';
+  const levelObj = READER_LEVELS.find(l => l.key === readerCurrentLevel);
+  const typeLabel = story.type === 'dialogue' ? 'Диалог' : 'История';
+  if (readerStoryMeta) readerStoryMeta.textContent = `${levelObj ? levelObj.label : ''} · ${typeLabel}`;
+
+  applyReaderViewClasses();
+  renderStoryChapters(story);
+}
+
+function renderStoryChapters(story) {
+  if (!readerChaptersEl) return;
+  readerChaptersEl.innerHTML = '';
+
+  const chapters = Array.isArray(story.chapters) ? story.chapters : [];
+  chapters.forEach((chapter, chIdx) => {
+    const block = document.createElement('div');
+    block.className = 'chapter-block';
+
+    const combinedGlossary = [
+      ...(Array.isArray(story.glossary) ? story.glossary : []),
+      ...(Array.isArray(chapter.glossary) ? chapter.glossary : [])
+    ];
+
+    const head = document.createElement('div');
+    head.className = 'chapter-head';
+    const isOpen = chIdx === 0;
+    head.innerHTML = `<span><span class="chapter-arrow">${isOpen ? '▾' : '▸'}</span> ${chapter.title || ('Глава ' + (chIdx + 1))} <span class="chapter-head-ru">${chapter.titleRu || ''}</span></span>`;
+
+    const body = document.createElement('div');
+    body.className = 'chapter-body' + (isOpen ? '' : ' hidden');
+
+    head.addEventListener('click', () => {
+      const hiddenNow = body.classList.toggle('hidden');
+      const arrow = head.querySelector('.chapter-arrow');
+      if (arrow) arrow.textContent = hiddenNow ? '▸' : '▾';
+    });
+
+    const lines = Array.isArray(chapter.lines) ? chapter.lines : [];
+    lines.forEach(lineItem => {
+      const lineWrap = document.createElement('div');
+      lineWrap.className = 'read-line';
+
+      if (lineItem.speaker) {
+        const sp = document.createElement('span');
+        sp.className = 'read-speaker';
+        sp.textContent = lineItem.speaker + ':';
+        lineWrap.appendChild(sp);
+      }
+
+      const zhLine = buildRubyLine(lineItem.zh || '', {
+        showPinyin: true,
+        interactive: true,
+        glossary: combinedGlossary,
+        onTokenClick: (token) => {
+          if (token.dictWord) openWordCard(token.dictWord);
+          else openUnknownWordPopup(token.text);
+        }
+      });
+      lineWrap.appendChild(zhLine);
+
+      if (lineItem.ru) {
+        const ruDiv = document.createElement('span');
+        ruDiv.className = 'read-ru';
+        ruDiv.textContent = lineItem.ru;
+        lineWrap.appendChild(ruDiv);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'read-line-actions';
+      const audioBtn = document.createElement('button');
+      audioBtn.type = 'button';
+      audioBtn.className = 'audio-btn';
+      audioBtn.innerHTML = '<svg class="speaker-icon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+      audioBtn.addEventListener('click', () => playHanziAudio(lineItem.zh || ''));
+      actions.appendChild(audioBtn);
+      lineWrap.appendChild(actions);
+
+      body.appendChild(lineWrap);
+    });
+
+    if (Array.isArray(chapter.quiz) && chapter.quiz.length) {
+      const footer = document.createElement('div');
+      footer.className = 'chapter-footer';
+      const quizBtn = document.createElement('button');
+      quizBtn.type = 'button';
+      quizBtn.className = 'btn-quiz-open';
+      quizBtn.textContent = 'Тест';
+      quizBtn.addEventListener('click', () => openChapterQuiz(chapter, story));
+      footer.appendChild(quizBtn);
+      body.appendChild(footer);
+    }
+
+    block.appendChild(head);
+    block.appendChild(body);
+    readerChaptersEl.appendChild(block);
+  });
+}
+
+// ================== МОДАЛКА ТЕСТА ПО ГЛАВЕ ==================
+const readingQuizModal = document.getElementById('reading-quiz-modal');
+const rqTitle = document.getElementById('rq-title');
+const rqProgress = document.getElementById('rq-progress');
+const rqQuestionWrap = document.getElementById('rq-question-wrap');
+const rqQuestionEl = document.getElementById('rq-question');
+const rqOptionsEl = document.getElementById('rq-options');
+const rqFeedback = document.getElementById('rq-feedback');
+const rqCheck = document.getElementById('rq-check');
+const rqNext = document.getElementById('rq-next');
+const rqResultWrap = document.getElementById('rq-result-wrap');
+const rqResultScore = document.getElementById('rq-result-score');
+const rqResultBonus = document.getElementById('rq-result-bonus');
+const rqCloseBtn = document.getElementById('rq-close-btn');
+const rqCloseX = document.getElementById('rq-close-x');
+
+let rqQuestions = [];
+let rqIndex = 0;
+let rqCorrect = 0;
+let rqSelectedIndex = null;
+let rqAnswered = false;
+let rqChapterForBonus = null;
+let rqGlossary = [];
+
+function closeReadingQuiz() {
+  if (readingQuizModal) readingQuizModal.classList.add('hidden');
+  rqQuestions = [];
+  rqChapterForBonus = null;
+  rqGlossary = [];
+}
+if (rqCloseX) rqCloseX.addEventListener('click', closeReadingQuiz);
+if (rqCloseBtn) rqCloseBtn.addEventListener('click', closeReadingQuiz);
+if (readingQuizModal) {
+  readingQuizModal.addEventListener('click', e => {
+    if (e.target === readingQuizModal) closeReadingQuiz();
+  });
+}
+
+function openChapterQuiz(chapter, story) {
+  if (!readingQuizModal) return;
+  rqQuestions = Array.isArray(chapter.quiz) ? chapter.quiz : [];
+  if (!rqQuestions.length) return;
+  rqIndex = 0;
+  rqCorrect = 0;
+  rqChapterForBonus = chapter;
+  
+  rqGlossary = [
+    ...(story && Array.isArray(story.glossary) ? story.glossary : []),
+    ...(chapter && Array.isArray(chapter.glossary) ? chapter.glossary : [])
+  ];
+
+  if (rqTitle) rqTitle.textContent = `Тест: ${chapter.title || story.title || ''}`;
+  if (rqResultWrap) rqResultWrap.classList.add('hidden');
+  if (rqQuestionWrap) rqQuestionWrap.classList.remove('hidden');
+
+  readingQuizModal.classList.remove('hidden');
+  renderQuizQuestion();
+}
+
+function lookupWordForPopup(tokenText) {
+  if (!tokenText) return null;
+  const exactPersonal = words.find(w => w.hanzi === tokenText);
+  if (exactPersonal) return { hanzi: exactPersonal.hanzi, pinyin: exactPersonal.pinyin, ru: exactPersonal.ru };
+
+  const exactGloss = rqGlossary.find(g => g.hanzi === tokenText);
+  if (exactGloss) return { hanzi: exactGloss.hanzi, pinyin: exactGloss.pinyin, ru: exactGloss.ru };
+
+  const partGloss = rqGlossary.find(g => g.hanzi && (g.hanzi.includes(tokenText) || tokenText.includes(g.hanzi)));
+  if (partGloss) return { hanzi: tokenText, pinyin: partGloss.pinyin, ru: partGloss.ru };
+
+  return null;
+}
+
+function handleQuizTokenClick(token) {
+  const hit = lookupWordForPopup(token.text);
+  if (hit) {
+    if (aiPopupHanzi) aiPopupHanzi.textContent = hit.hanzi;
+    if (aiPopupPinyin) aiPopupPinyin.textContent = hit.pinyin;
+    if (aiPopupRu) aiPopupRu.textContent = hit.ru;
+    if (aiWordPopup) aiWordPopup.classList.remove('hidden');
+  } else {
+    openUnknownWordPopup(token.text);
+  }
+}
+
+function renderQuizQuestion() {
+  if (rqIndex >= rqQuestions.length) { finishChapterQuiz(); return; }
+  rqAnswered = false;
+  rqSelectedIndex = null;
+  const q = rqQuestions[rqIndex];
+
+  if (rqProgress) rqProgress.textContent = `${rqIndex + 1} / ${rqQuestions.length}`;
+  if (rqFeedback) { rqFeedback.textContent = ''; rqFeedback.className = 'ex-feedback'; }
+  if (rqNext) rqNext.classList.add('hidden');
+  if (rqCheck) rqCheck.classList.remove('hidden');
+
+  if (rqQuestionEl) {
+    rqQuestionEl.innerHTML = '';
+    const zhSpan = buildRubyLine(q.question || '', {
+      showPinyin: false,
+      interactive: true,
+      glossary: rqGlossary,
+      onTokenClick: handleQuizTokenClick
+    });
+    zhSpan.style.fontSize = '21px';
+    zhSpan.style.lineHeight = '2.2';
+    rqQuestionEl.appendChild(zhSpan);
+  }
+
+  if (rqOptionsEl) {
+    rqOptionsEl.innerHTML = '';
+    const opts = Array.isArray(q.options) ? q.options : [];
+    opts.forEach((optText, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-option-btn';
+      const line = buildRubyLine(optText, {
+        showPinyin: false,
+        interactive: true,
+        glossary: rqGlossary,
+        onTokenClick: handleQuizTokenClick
+      });
+      btn.appendChild(line);
+      btn.addEventListener('click', () => {
+        if (rqAnswered) return;
+        rqSelectedIndex = idx;
+        rqOptionsEl.querySelectorAll('.quiz-option-btn').forEach((b, bi) => {
+          b.classList.toggle('selected', bi === idx);
+        });
+      });
+      rqOptionsEl.appendChild(btn);
+    });
+  }
+}
+
+if (rqCheck) {
+  rqCheck.addEventListener('click', () => {
+    if (rqAnswered) return;
+    const q = rqQuestions[rqIndex];
+    if (rqSelectedIndex === null) {
+      if (rqFeedback) { rqFeedback.textContent = 'Выбери вариант ответа'; rqFeedback.className = 'ex-feedback err'; }
+      return;
+    }
+    rqAnswered = true;
+    const isCorrect = rqSelectedIndex === q.answer;
+    if (isCorrect) rqCorrect++;
+
+    if (rqOptionsEl) {
+      rqOptionsEl.querySelectorAll('.quiz-option-btn').forEach((b, idx) => {
+        b.classList.remove('selected');
+        if (idx === q.answer) b.classList.add('correct');
+        else if (idx === rqSelectedIndex) b.classList.add('wrong');
+      });
+    }
+    if (rqFeedback) {
+      rqFeedback.textContent = isCorrect ? 'Верно! ✓' : 'Неверно';
+      rqFeedback.className = 'ex-feedback ' + (isCorrect ? 'ok' : 'err');
+    }
+    if (rqCheck) rqCheck.classList.add('hidden');
+    if (rqNext) rqNext.classList.remove('hidden');
+  });
+}
+
+if (rqNext) {
+  rqNext.addEventListener('click', () => { rqIndex++; renderQuizQuestion(); });
+}
+
+function finishChapterQuiz() {
+  if (rqQuestionWrap) rqQuestionWrap.classList.add('hidden');
+  if (rqResultWrap) rqResultWrap.classList.remove('hidden');
+  const total = rqQuestions.length;
+  if (rqResultScore) rqResultScore.textContent = `Результат: ${rqCorrect} / ${total}`;
+
+  let bonusCount = 0;
+  if (rqChapterForBonus && Array.isArray(rqChapterForBonus.lines)) {
+    const chapterHanzi = rqChapterForBonus.lines.map(l => l.zh || '').join('');
+    const uniqueChars = new Set(extractHanzi(chapterHanzi));
+    words.forEach(w => {
+      const chars = extractHanzi(w.hanzi);
+      if (!chars.length) return;
+      if (chars.some(ch => uniqueChars.has(ch))) {
+        const bonus = rqCorrect === total ? 5 : (rqCorrect >= total / 2 ? 3 : 1);
+        w.mastery = Math.min(100, (w.mastery || 0) + bonus);
+        w.updatedAt = Date.now();
+        bonusCount++;
+      }
+    });
+    if (bonusCount > 0) {
+      saveWords();
+      try { renderProgressList(); } catch (e) {}
+    }
+  }
+
+  if (rqResultBonus) {
+    rqResultBonus.textContent = bonusCount > 0
+      ? `Бонус к рейтингу начислен словам из главы (${bonusCount})`
+      : 'Тест пройден!';
+  }
 }
 
 // ================== ВКЛАДКА "СЛОВА" ==================
@@ -1314,7 +1941,6 @@ function getCollapsedTopics() {
   } catch (e) {}
   return new Set();
 }
-
 function saveCollapsedTopics(set) {
   safeStorageSet(COLLAPSED_KEY, JSON.stringify(Array.from(set)));
 }
@@ -1434,20 +2060,15 @@ function renderWordsList() {
     wordsList.appendChild(groupDiv);
   });
 
-  if (infoEl) {
-    infoEl.textContent = q ? `Найдено: ${totalFound} из ${words.length}` : '';
-  }
+  if (infoEl) infoEl.textContent = q ? `Найдено: ${totalFound} из ${words.length}` : '';
 }
 
 const wordsSearchInput = document.getElementById('words-search-input');
-if (wordsSearchInput) {
-  wordsSearchInput.addEventListener('input', renderWordsList);
-}
+if (wordsSearchInput) wordsSearchInput.addEventListener('input', renderWordsList);
 
 if (addForm) {
   addForm.addEventListener('submit', e => {
     e.preventDefault();
-
     const topic = document.getElementById('input-topic').value.trim() || 'Без темы';
     const hanzi = document.getElementById('input-hanzi').value.trim();
     const pinyinRaw = document.getElementById('input-pinyin').value.trim();
@@ -1456,11 +2077,9 @@ if (addForm) {
     const examplesRaw = document.getElementById('input-examples').value.trim();
 
     const newWord = normalizeWord({
-      topic,
-      hanzi,
+      topic, hanzi,
       pinyin: convertNumberedPinyin(pinyinRaw),
-      ru,
-      usage,
+      ru, usage,
       examples: convertNumberedPinyin(examplesRaw)
     }, words.length);
 
@@ -1485,7 +2104,6 @@ function renderTopicProgress() {
   });
 
   const topics = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'ru'));
-
   if (!topics.length) {
     container.innerHTML = '<p class="hint">Пока нет тем.</p>';
     return;
@@ -1531,12 +2149,10 @@ function renderProgressList() {
   }
 
   const sorted = [...words].sort((a, b) => (a.mastery || 0) - (b.mastery || 0));
-
   sorted.forEach(w => {
     const m = w.mastery || 0;
     const item = document.createElement('div');
-    let levelClass = 'low';
-    let badgeClass = 'low';
+    let levelClass = 'low', badgeClass = 'low';
     if (m >= 85) { levelClass = 'mastered'; badgeClass = 'good'; }
     else if (m >= 60) { levelClass = 'mid'; badgeClass = 'good'; }
     else if (m >= 30) { levelClass = 'mid'; badgeClass = 'mid'; }
@@ -1562,14 +2178,8 @@ function renderProgressList() {
     btn.addEventListener('click', () => {
       const target = words.find(w => w.id === btn.dataset.id);
       if (!target) return;
-      target.mastery = 0;
-      target.ease = 2.3;
-      target.interval = 0;
-      target.dueDate = 0;
-      target.reps = 0;
-      target.correctCount = 0;
-      target.wrongCount = 0;
-      target.lastReviewed = 0;
+      target.mastery = 0; target.ease = 2.3; target.interval = 0; target.dueDate = 0;
+      target.reps = 0; target.correctCount = 0; target.wrongCount = 0; target.lastReviewed = 0;
       target.updatedAt = Date.now();
       saveWords();
       renderProgressList();
@@ -1603,16 +2213,9 @@ const notesFolderFilter = document.getElementById('notes-folder-filter');
 const notesFoldersList = document.getElementById('notes-folders-list');
 
 function normalizeNote(raw, idx) {
-  if (typeof raw === 'string') {
-    return { id: 'n_' + idx + '_' + Date.now(), dataUrl: raw, folder: '', updatedAt: Date.now() };
-  }
+  if (typeof raw === 'string') return { id: 'n_' + idx + '_' + Date.now(), dataUrl: raw, folder: '', updatedAt: Date.now() };
   if (raw && typeof raw === 'object' && raw.dataUrl) {
-    return {
-      id: raw.id || 'n_' + idx + '_' + Date.now(),
-      dataUrl: raw.dataUrl,
-      folder: raw.folder || '',
-      updatedAt: raw.updatedAt || Date.now()
-    };
+    return { id: raw.id || 'n_' + idx + '_' + Date.now(), dataUrl: raw.dataUrl, folder: raw.folder || '', updatedAt: raw.updatedAt || Date.now() };
   }
   return null;
 }
@@ -1620,9 +2223,7 @@ function normalizeNote(raw, idx) {
 let notes = [];
 try {
   const rawNotes = JSON.parse(safeStorageGet(NOTES_KEY) || '[]');
-  if (Array.isArray(rawNotes)) {
-    notes = rawNotes.map(normalizeNote).filter(Boolean);
-  }
+  if (Array.isArray(rawNotes)) notes = rawNotes.map(normalizeNote).filter(Boolean);
 } catch (e) { notes = []; }
 
 function resizeCanvas() {
@@ -1634,9 +2235,7 @@ function resizeCanvas() {
   const temp = document.createElement('canvas');
   temp.width = canvas.width;
   temp.height = canvas.height;
-  if (canvas.width && canvas.height) {
-    temp.getContext('2d').drawImage(canvas, 0, 0);
-  }
+  if (canvas.width && canvas.height) temp.getContext('2d').drawImage(canvas, 0, 0);
 
   canvas.width = rect.width * dpr;
   canvas.height = rect.height * dpr;
@@ -1644,9 +2243,7 @@ function resizeCanvas() {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (temp.width && temp.height) {
-    ctx.drawImage(temp, 0, 0, rect.width, rect.height);
-  }
+  if (temp.width && temp.height) ctx.drawImage(temp, 0, 0, rect.width, rect.height);
 }
 
 function clearNotesCanvas() {
@@ -1719,7 +2316,6 @@ if (canvas && ctx) {
       canvas.classList.add('allow-scroll');
       return;
     }
-
     if (multiTouchScroll) return;
 
     e.preventDefault();
@@ -1730,8 +2326,7 @@ if (canvas && ctx) {
     drawing = true;
 
     const pos = getPos(e);
-    lastX = pos.x;
-    lastY = pos.y;
+    lastX = pos.x; lastY = pos.y;
 
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, currentTool === 'eraser' ? 10 : Math.max(1.5, currentStrokeWidth / 2), 0, Math.PI * 2);
@@ -1742,7 +2337,6 @@ if (canvas && ctx) {
   canvas.addEventListener('pointermove', e => {
     if (multiTouchScroll || !drawing || e.pointerId !== activePointerId) return;
     e.preventDefault();
-
     const pos = getPos(e);
     ctx.beginPath();
     ctx.moveTo(lastX, lastY);
@@ -1750,24 +2344,15 @@ if (canvas && ctx) {
     ctx.strokeStyle = currentTool === 'eraser' ? getCssVar('--beige-light', '#faf6ee') : currentStrokeColor;
     ctx.lineWidth = currentTool === 'eraser' ? 20 : currentStrokeWidth;
     ctx.stroke();
-
-    lastX = pos.x;
-    lastY = pos.y;
+    lastX = pos.x; lastY = pos.y;
   });
 
   const endStroke = e => {
-    if (e.pointerId === activePointerId) {
-      drawing = false;
-      activePointerId = null;
-    }
+    if (e.pointerId === activePointerId) { drawing = false; activePointerId = null; }
     if (multiTouchScroll) {
-      setTimeout(() => {
-        multiTouchScroll = false;
-        canvas.classList.remove('allow-scroll');
-      }, 150);
+      setTimeout(() => { multiTouchScroll = false; canvas.classList.remove('allow-scroll'); }, 150);
     }
   };
-
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
 }
@@ -1779,7 +2364,6 @@ if (document.getElementById('tool-pen')) {
     e.target.classList.add('active');
   });
 }
-
 if (document.getElementById('tool-eraser')) {
   document.getElementById('tool-eraser').addEventListener('click', e => {
     currentTool = 'eraser';
@@ -1787,15 +2371,11 @@ if (document.getElementById('tool-eraser')) {
     e.target.classList.add('active');
   });
 }
-
 if (document.getElementById('tool-clear')) {
   document.getElementById('tool-clear').addEventListener('click', () => {
-    pushUndoSnapshot();
-    clearNotesCanvas();
-    updateUndoRedoButtons();
+    pushUndoSnapshot(); clearNotesCanvas(); updateUndoRedoButtons();
   });
 }
-
 if (toolUndo) {
   toolUndo.addEventListener('click', () => {
     if (!undoStack.length) return;
@@ -1806,7 +2386,6 @@ if (toolUndo) {
     updateUndoRedoButtons();
   });
 }
-
 if (toolRedo) {
   toolRedo.addEventListener('click', () => {
     if (!redoStack.length) return;
@@ -1838,26 +2417,19 @@ if (noteSizeSelect) {
 
 function populateNotesFolders() {
   if (!notesFoldersList || !notesFolderFilter) return;
-  const folders = [...new Set(notes.map(n => (n.folder || '').trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'ru'));
+  const folders = [...new Set(notes.map(n => (n.folder || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
 
   notesFoldersList.innerHTML = '';
   folders.forEach(f => {
-    const opt = document.createElement('option');
-    opt.value = f;
-    notesFoldersList.appendChild(opt);
+    const opt = document.createElement('option'); opt.value = f; notesFoldersList.appendChild(opt);
   });
 
   const prev = notesFolderFilter.value;
   notesFolderFilter.innerHTML = '<option value="">Все папки</option>';
   folders.forEach(f => {
-    const opt = document.createElement('option');
-    opt.value = f;
-    opt.textContent = f;
-    notesFolderFilter.appendChild(opt);
+    const opt = document.createElement('option'); opt.value = f; opt.textContent = f; notesFolderFilter.appendChild(opt);
   });
-  if (folders.includes(prev)) notesFolderFilter.value = prev;
-  else notesFolderFilter.value = '';
+  notesFolderFilter.value = folders.includes(prev) ? prev : '';
 }
 
 const savedNotesDiv = document.getElementById('saved-notes');
@@ -1865,13 +2437,11 @@ const savedNotesDiv = document.getElementById('saved-notes');
 function renderNotes() {
   populateNotesFolders();
   if (!savedNotesDiv) return;
-
   const filterFolder = notesFolderFilter ? notesFolderFilter.value : '';
   savedNotesDiv.innerHTML = '';
 
   notes.forEach((note, idx) => {
     if (filterFolder && (note.folder || '') !== filterFolder) return;
-
     const card = document.createElement('div');
     card.className = 'note-card';
     card.innerHTML = `
@@ -1882,11 +2452,8 @@ function renderNotes() {
       <button class="note-delete" data-idx="${idx}">×</button>
     `;
     savedNotesDiv.appendChild(card);
-
     const img = card.querySelector('img');
-    if (img) {
-      img.addEventListener('click', () => startEditNote(idx));
-    }
+    if (img) img.addEventListener('click', () => startEditNote(idx));
   });
 
   savedNotesDiv.querySelectorAll('.note-edit').forEach(btn => {
@@ -1909,43 +2476,26 @@ function renderNotes() {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.idx);
       if (!confirm('Удалить эту заметку?')) return;
-
       notes.splice(idx, 1);
       if (editingNoteIdx === idx) {
-        editingNoteIdx = null;
-        undoStack = [];
-        redoStack = [];
-        updateNotesToolbarUI();
-        clearNotesCanvas();
-      } else if (editingNoteIdx !== null && editingNoteIdx > idx) {
-        editingNoteIdx--;
-      }
+        editingNoteIdx = null; undoStack = []; redoStack = [];
+        updateNotesToolbarUI(); clearNotesCanvas();
+      } else if (editingNoteIdx !== null && editingNoteIdx > idx) editingNoteIdx--;
       safeStorageSet(NOTES_KEY, JSON.stringify(notes));
       renderNotes();
     });
   });
 }
 
-if (notesFolderFilter) {
-  notesFolderFilter.addEventListener('change', renderNotes);
-}
+if (notesFolderFilter) notesFolderFilter.addEventListener('change', renderNotes);
 
 function startEditNote(idx) {
   if (!canvas || !ctx || !notes[idx]) return;
   editingNoteIdx = idx;
-  undoStack = [];
-  redoStack = [];
+  undoStack = []; redoStack = [];
   updateNotesToolbarUI();
-
-  if (noteFolderInput) {
-    noteFolderInput.value = notes[idx].folder || '';
-  }
-
-  requestAnimationFrame(() => {
-    resizeCanvas();
-    restoreCanvasSnapshot(notes[idx].dataUrl);
-  });
-
+  if (noteFolderInput) noteFolderInput.value = notes[idx].folder || '';
+  requestAnimationFrame(() => { resizeCanvas(); restoreCanvasSnapshot(notes[idx].dataUrl); });
   const section = document.getElementById('screen-notes');
   if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -1955,26 +2505,13 @@ if (toolSave) {
     if (!canvas || !ctx) return;
     const dataUrl = canvas.toDataURL('image/png');
     const folderVal = noteFolderInput ? noteFolderInput.value.trim() : '';
-
     if (editingNoteIdx !== null && editingNoteIdx >= 0 && editingNoteIdx < notes.length) {
-      notes[editingNoteIdx] = {
-        ...notes[editingNoteIdx],
-        dataUrl,
-        folder: folderVal,
-        updatedAt: Date.now()
-      };
+      notes[editingNoteIdx] = { ...notes[editingNoteIdx], dataUrl, folder: folderVal, updatedAt: Date.now() };
       editingNoteIdx = null;
     } else {
-      notes.unshift({
-        id: 'n_' + Date.now(),
-        dataUrl,
-        folder: folderVal,
-        updatedAt: Date.now()
-      });
+      notes.unshift({ id: 'n_' + Date.now(), dataUrl, folder: folderVal, updatedAt: Date.now() });
     }
-
-    undoStack = [];
-    redoStack = [];
+    undoStack = []; redoStack = [];
     updateNotesToolbarUI();
     safeStorageSet(NOTES_KEY, JSON.stringify(notes));
     renderNotes();
@@ -1984,11 +2521,8 @@ if (toolSave) {
 
 if (toolCancel) {
   toolCancel.addEventListener('click', () => {
-    editingNoteIdx = null;
-    undoStack = [];
-    redoStack = [];
-    updateNotesToolbarUI();
-    clearNotesCanvas();
+    editingNoteIdx = null; undoStack = []; redoStack = [];
+    updateNotesToolbarUI(); clearNotesCanvas();
   });
 }
 
@@ -1996,14 +2530,14 @@ if (toolCancel) {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' });
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshing) return;
-        if (sessionStorage.getItem('hanzi_sw_reloaded_v9')) return;
+        if (sessionStorage.getItem('hanzi_sw_reloaded_v10')) return;
         refreshing = true;
-        sessionStorage.setItem('hanzi_sw_reloaded_v9', '1');
+        sessionStorage.setItem('hanzi_sw_reloaded_v10', '1');
         window.location.reload();
       });
     } catch (e) {}
@@ -2013,9 +2547,13 @@ if ('serviceWorker' in navigator) {
 // ================== ИНИЦИАЛИЗАЦИЯ ==================
 window.addEventListener('resize', () => {
   try { resizeCanvas(); } catch (e) {}
+  if (typeof fcMode !== 'undefined' && fcMode === 3) {
+    try { renderFlashcardWriting(); } catch (e) {}
+  }
 });
 
 populateTopicSelects();
+populateExerciseTopics();
 populateNotesFolders();
 renderWordsList();
 renderProgressList();
@@ -2023,6 +2561,5 @@ updateDailyStatus();
 loadWritingWord();
 showFlashcard();
 renderNotes();
-renderSavedStories();
-renderCurrentOutput();
 try { resizeCanvas(); } catch (e) {}
+applyReaderViewClasses();

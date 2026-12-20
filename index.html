@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>汉字 — Тренажёр</title>
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ede4d3">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,26 +20,37 @@
 </head>
 <body data-theme="beige">
   <div class="app">
-    <header class="header">
+        <header class="header">
       <div>
         <h1>汉字</h1>
         <p class="subtitle">Тренажёр иероглифов</p>
       </div>
-      <select id="theme-select" class="mini-select" title="Тема">
-        <option value="beige">Бежевая</option>
-        <option value="dark">Тёмная</option>
-        <option value="pink">Розовая</option>
-        <option value="blue">Голубая</option>
-      </select>
+      <div class="header-right">
+        <select id="theme-select" class="mini-select" title="Тема">
+          <option value="beige">Бежевая</option>
+          <option value="dark">Тёмная</option>
+          <option value="pink">Розовая</option>
+          <option value="blue">Голубая</option>
+        </select>
+        <div class="header-nav">
+          <button type="button" class="menu-btn header-nav-btn" data-screen="words" title="Слова" aria-label="Слова">
+            <span class="header-nav-hanzi">学</span>
+          </button>
+          <button type="button" class="menu-btn header-nav-btn" data-screen="progress" title="Прогресс" aria-label="Прогресс">
+            <svg viewBox="0 0 24 24"><path d="M3 13h4v8H3v-8zm7-9h4v17h-4V4zm7 5h4v12h-4V9z"/></svg>
+          </button>
+          <button type="button" class="menu-btn header-nav-btn" data-screen="notes" title="Заметки" aria-label="Заметки">
+            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          </button>
+        </div>
+      </div>
     </header>
 
     <nav class="menu">
       <button class="menu-btn active" data-screen="writing">Письмо</button>
       <button class="menu-btn" data-screen="flashcards">Карточки</button>
-      <button class="menu-btn" data-screen="ai-text">Текст</button>
-      <button class="menu-btn" data-screen="words">Слова</button>
-      <button class="menu-btn" data-screen="progress">Прогресс</button>
-      <button class="menu-btn" data-screen="notes">Заметки</button>
+      <button class="menu-btn" data-screen="exercises">Упражнения</button>
+      <button class="menu-btn" data-screen="reader">Тексты</button>
     </nav>
 
     <main class="content">
@@ -97,6 +108,7 @@
         <div class="char-progress" id="char-progress"></div>
         <div class="controls">
           <button id="btn-dont-know" class="btn-secondary">Не знаю</button>
+          <button id="btn-skip" class="btn-secondary">Пропустить</button>
           <button id="btn-restart">Заново</button>
           <button id="btn-next" disabled>Дальше</button>
         </div>
@@ -171,61 +183,92 @@
         </div>
       </section>
 
-      <!-- ТЕКСТ (ИИ / ИСТОРИИ / ДИАЛОГИ) -->
-      <section id="screen-ai-text" class="screen">
+      <!-- УПРАЖНЕНИЯ -->
+      <section id="screen-exercises" class="screen">
         <details class="fold-panel" open>
-          <summary>Генератор текста</summary>
-          <div class="ai-panel">
-            <div class="ai-format-row">
-              <label class="radio-pill">
-                <input type="radio" name="ai-format" value="story" checked>
-                <span>История (10 глав)</span>
-              </label>
-              <label class="radio-pill">
-                <input type="radio" name="ai-format" value="dialogue">
-                <span>Диалог</span>
-              </label>
-            </div>
-
-            <div class="ai-source-row">
-              <select id="ai-source-select" class="filter-select">
-                <option value="ai">ИИ (онлайн)</option>
-                <option value="local">Из моих слов (офлайн)</option>
-              </select>
-            </div>
-
+          <summary>Настройки испытания</summary>
+          <div class="ex-config">
             <div class="ai-topics-header">
-              <span class="detail-label" style="margin:0;">Основные темы (можно несколько):</span>
-              <button type="button" id="ai-topics-all" class="tiny-link-btn">Выбрать все</button>
-              <button type="button" id="ai-topics-none" class="tiny-link-btn">Снять</button>
+              <span class="detail-label" style="margin:0;">Выбери темы (можно несколько):</span>
+              <button type="button" id="ex-topics-all" class="tiny-link-btn">Выбрать все</button>
+              <button type="button" id="ex-topics-none" class="tiny-link-btn">Снять</button>
             </div>
-            <div id="ai-topics-checkboxes" class="ai-topics-grid"></div>
-
-            <div class="ai-switches">
-              <label class="switch">
-                <input type="checkbox" id="ai-pinyin-toggle" checked>
-                <span class="switch-slider"></span>
-                <span class="switch-label">Пиньинь над иероглифами</span>
-              </label>
-              <label class="switch">
-                <input type="checkbox" id="ai-ru-toggle" checked>
-                <span class="switch-slider"></span>
-                <span class="switch-label">Перевод под каждой строкой</span>
-              </label>
+            <div id="ex-topics-checkboxes" class="ex-topics-grid"></div>
+            <div class="controls" style="margin-top: 8px;">
+              <button type="button" id="btn-ex-start" class="btn-primary">▶ Начать испытание</button>
             </div>
-
-            <div class="controls" style="margin-top: 4px;">
-              <button type="button" id="btn-generate-text" class="btn-primary">✨ Составить</button>
-              <button type="button" id="btn-clear-text" class="btn-secondary">Очистить</button>
-            </div>
-            <div class="ai-status" id="ai-status"></div>
           </div>
         </details>
 
-        <div id="ai-current-output" class="ai-text-output"></div>
+        <div id="ex-quiz-wrap" class="hidden">
+          <div class="ex-header">
+            <div>
+              <div class="ex-title">Испытание</div>
+              <div class="ex-subtitle" id="ex-subtitle">Все слова</div>
+            </div>
+            <div class="ex-counter" id="ex-counter">0 / 10</div>
+          </div>
+          <div class="ex-progress-bar"><div class="ex-progress-fill" id="ex-progress-fill"></div></div>
 
-        <h2 class="section-title" style="margin-top: 18px;">Сохранённые истории и диалоги</h2>
-        <div id="ai-saved-list" class="ai-saved-list"></div>
+          <div class="ex-stage">
+            <div class="ex-task-title" id="ex-task-title"></div>
+            <div class="ex-task-area" id="ex-task-area"></div>
+            <div class="ex-feedback" id="ex-feedback"></div>
+          </div>
+
+          <div class="ex-controls">
+            <button type="button" id="btn-ex-check" class="btn-primary">Проверить ✓</button>
+            <button type="button" id="btn-ex-next" class="btn-primary hidden">Далее →</button>
+            <button type="button" id="btn-ex-quit" class="btn-secondary">Выйти</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ТЕКСТЫ (ЧИТАЛКА ПО УРОВНЯМ HSK) -->
+      <section id="screen-reader" class="screen">
+        <div id="reader-library-view">
+          <div class="reader-top-controls">
+            <div class="level-tabs" id="reader-level-tabs">
+              <button type="button" class="level-tab active" data-level="hsk0">HSK 0</button>
+              <button type="button" class="level-tab" data-level="hsk1">HSK 1</button>
+              <button type="button" class="level-tab" data-level="hsk2">HSK 2</button>
+              <button type="button" class="level-tab" data-level="hsk3">HSK 3</button>
+              <button type="button" class="level-tab" data-level="hsk4">HSK 4</button>
+            </div>
+            <div class="reader-view-switches">
+              <label class="switch">
+                <input type="checkbox" id="reader-pinyin-toggle" checked>
+                <span class="switch-slider"></span>
+                <span class="switch-label">Пиньинь</span>
+              </label>
+              <label class="switch">
+                <input type="checkbox" id="reader-ru-toggle" checked>
+                <span class="switch-slider"></span>
+                <span class="switch-label">Перевод</span>
+              </label>
+            </div>
+            <div class="reader-filter-row">
+              <select id="reader-type-filter" class="filter-select">
+                <option value="all">Все тексты</option>
+                <option value="story">Истории</option>
+                <option value="dialogue">Диалоги</option>
+              </select>
+              <button type="button" id="btn-reader-reload" class="tool-btn">Обновить</button>
+            </div>
+          </div>
+          <div class="reader-status" id="reader-status"></div>
+          <div id="reader-story-list" class="reader-story-list"></div>
+        </div>
+
+        <div id="reader-story-view" class="hidden">
+          <div class="reader-story-top">
+            <button type="button" id="btn-reader-back" class="tool-btn">← К списку</button>
+            <div class="reader-story-meta" id="reader-story-meta"></div>
+          </div>
+          <h2 class="reader-story-title" id="reader-story-title"></h2>
+          <div class="reader-story-subtitle" id="reader-story-subtitle"></div>
+          <div id="reader-chapters" class="reader-chapters"></div>
+        </div>
       </section>
 
       <!-- СЛОВА -->
@@ -402,7 +445,7 @@
     </div>
   </div>
 
-  <!-- МИНИ-ПОДСКАЗКА -->
+  <!-- МИНИ-ПОДСКАЗКА ПЕРЕВОДА -->
   <div id="ai-word-popup" class="modal-overlay hidden">
     <div class="word-card small-popup">
       <button type="button" id="ai-popup-close" class="modal-close">×</button>
@@ -412,6 +455,33 @@
     </div>
   </div>
 
-  <script src="script.js?v=9"></script>
+  <!-- МОДАЛКА ТЕСТА ПО ГЛАВЕ -->
+  <div id="reading-quiz-modal" class="modal-overlay hidden">
+    <div class="quiz-card">
+      <button type="button" id="rq-close-x" class="modal-close">×</button>
+      <div class="quiz-header">
+        <div class="quiz-title" id="rq-title">Тест по главе</div>
+        <div class="quiz-progress" id="rq-progress"></div>
+      </div>
+      <div id="rq-question-wrap" class="quiz-question-wrap">
+        <div class="quiz-question-zh" id="rq-question"></div>
+        <div id="rq-options" class="quiz-options"></div>
+        <div id="rq-feedback" class="ex-feedback"></div>
+        <div class="controls">
+          <button type="button" id="rq-check" class="btn-primary">Проверить</button>
+          <button type="button" id="rq-next" class="btn-primary hidden">Далее →</button>
+        </div>
+      </div>
+      <div id="rq-result-wrap" class="quiz-result-wrap hidden">
+        <div class="quiz-result-score" id="rq-result-score"></div>
+        <div class="quiz-result-bonus" id="rq-result-bonus"></div>
+        <div class="controls">
+          <button type="button" id="rq-close-btn" class="btn-primary">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js?v=10"></script>
 </body>
 </html>

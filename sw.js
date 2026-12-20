@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hanzi-app-v1';
+const CACHE_NAME = 'hanzi-app-v4';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -14,13 +14,21 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-store' })
       .then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        if (response && response.status === 200) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then(res => res || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request).then(res => res || caches.match('./index.html'))
+      )
   );
 });
